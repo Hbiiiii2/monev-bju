@@ -2,16 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Api\V1\CategoryApiController;
-use App\Http\Controllers\Api\V1\CustomerApiController;
-use App\Http\Controllers\Api\V1\ProductApiController;
+use App\Http\Controllers\Api\V1\AcademicRecordApiController;
+use App\Http\Controllers\Api\V1\CampusApiController;
+use App\Http\Controllers\Api\V1\EvaluationPeriodApiController;
+use App\Http\Controllers\Api\V1\PerformanceSummaryApiController;
+use App\Http\Controllers\Api\V1\StudentApiController;
 use App\Http\Controllers\Api\V1\UserApiController;
 use Illuminate\Support\Facades\Route;
 
 /*
 | REST API, authenticated with a static bearer token (api.token middleware).
-| Versioned via prefix('v1'); a future v2 becomes a sibling group.
-| Read-only for now: remove ->only([...]) per resource to add writes.
+| Read-only v1 endpoints for external institutional consumers.
 */
 Route::prefix('v1')
     ->name('api.v1.')
@@ -20,7 +21,9 @@ Route::prefix('v1')
         $readOnly = ['index', 'show'];
 
         Route::apiResource('users', UserApiController::class)->only($readOnly);
-        Route::apiResource('customers', CustomerApiController::class)->only($readOnly);
-        Route::apiResource('products', ProductApiController::class)->only($readOnly);
-        Route::apiResource('categories', CategoryApiController::class)->only($readOnly);
+        Route::apiResource('campuses', CampusApiController::class)->only($readOnly);
+        Route::apiResource('students', StudentApiController::class)->only($readOnly);
+        Route::apiResource('evaluation-periods', EvaluationPeriodApiController::class)->only($readOnly);
+        Route::apiResource('academic-records', AcademicRecordApiController::class)->only($readOnly);
+        Route::apiResource('performance-summaries', PerformanceSummaryApiController::class)->only($readOnly);
     });

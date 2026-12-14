@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 /**
- * Read-only log example: only the index route is registered and the page passes the
- * `readonly` prop to the table.
+ * Read-only audit trail view. Scoped to campus for Kepala Kampus.
  *
  * @extends ResourceController<ActivityLog>
  */
@@ -23,7 +25,7 @@ class ActivityLogController extends ResourceController {
     }
 
     protected function singularLabel(): string {
-        return 'Activity';
+        return 'Audit Log';
     }
 
     protected function searchableColumns(): array {
@@ -39,13 +41,28 @@ class ActivityLogController extends ResourceController {
     }
 
     protected function eagerLoad(): array {
-        return ['user'];
+        return ['user', 'campus'];
+    }
+
+    protected function baseQuery(): Builder {
+        $query = parent::baseQuery();
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if ($user !== null && $user->campus_id !== null) {
+            $query->where(static function (Builder $q) use ($user): void {
+                $q->where('campus_id', $user->campus_id)->orWhere('user_id', $user->id);
+            });
+        }
+
+        return $query;
     }
 
     protected function transformRow(Model $model): array {
         /** @var ActivityLog $model */
         $data = $model->toArray();
-        $data['user_name'] = $model->user?->name;
+        $data['user_name'] = $model->user !== null ? $model->user->name : 'Sistem';
+        $data['campus_name'] = $model->campus !== null ? $model->campus->name : '—';
 
         return $data;
     }

@@ -7,10 +7,12 @@ import type { User } from '@/types';
 type Props = {
     user: User;
     showEmail?: boolean;
+    showRole?: boolean;
 };
 
 const props = withDefaults(defineProps<Props>(), {
     showEmail: false,
+    showRole: false,
 });
 
 const { getInitials } = useInitials();
@@ -38,5 +40,10 @@ const showAvatar = computed(
         <span v-if="showEmail" class="truncate text-xs text-muted-foreground">{{
             user.email
         }}</span>
+        <span
+            v-else-if="showRole && user.role_label"
+            class="truncate text-[11px] font-medium text-muted-foreground"
+            >{{ user.role_label }}</span
+        >
     </div>
 </template>

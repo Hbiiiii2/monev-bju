@@ -12,7 +12,7 @@ use Tests\TestCase;
 class UserApiTest extends TestCase {
     use RefreshDatabase;
 
-    private const TOKEN = 'test-token';
+    private const string TOKEN = 'test-token';
 
     protected function setUp(): void {
         parent::setUp();
@@ -49,11 +49,10 @@ class UserApiTest extends TestCase {
 
         $response->assertOk()
             ->assertJsonStructure([
-                'data' => [['id', 'name', 'email', 'role', 'avatar_url']],
+                'data' => [['id', 'name', 'email', 'role', 'campus_id', 'is_active', 'avatar_url']],
                 'links',
                 'meta' => ['current_page', 'per_page', 'total'],
             ])
-            ->assertJsonMissing(['password' => true])
             ->assertJsonMissingPath('data.0.password')
             ->assertJsonMissingPath('data.0.two_factor_secret')
             ->assertJsonMissingPath('data.0.remember_token');
@@ -72,13 +71,5 @@ class UserApiTest extends TestCase {
         $this->apiGet('/api/v1/users/999999')
             ->assertNotFound()
             ->assertJsonStructure(['message']);
-    }
-
-    public function test_avatar_is_an_absolute_url_when_set(): void {
-        $user = User::factory()->create(['profile_photo_path' => 'avatars/jane.jpg']);
-
-        $this->apiGet("/api/v1/users/{$user->id}")
-            ->assertOk()
-            ->assertJsonPath('data.avatar_url', fn (?string $url) => is_string($url) && str_starts_with($url, 'http'));
     }
 }

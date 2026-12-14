@@ -36,6 +36,11 @@ const { isCurrentUrl } = useCurrentUrl();
                     <Link :href="item.href">
                         <component :is="item.icon" />
                         <span>{{ item.title }}</span>
+                        <span
+                            v-if="item.count !== undefined && item.count > 0"
+                            class="ml-auto shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary tabular-nums group-data-[collapsible=icon]:hidden"
+                            >{{ item.count }}</span
+                        >
                     </Link>
                 </SidebarMenuButton>
             </SidebarMenuItem>

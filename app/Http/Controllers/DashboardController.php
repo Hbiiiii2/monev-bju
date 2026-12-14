@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\Dashboard\DashboardMetrics;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The start dashboard: KPI cards, charts and recent activity. All figures are
- * read-only aggregations provided by {@see DashboardMetrics}.
+ * Role-adaptive MONEV Scholarship dashboard.
  */
 class DashboardController extends Controller {
-    public function __invoke(DashboardMetrics $metrics): Response {
+    public function __invoke(Request $request, DashboardMetrics $metrics): Response {
+        /** @var User $user */
+        $user = $request->user();
+
         return Inertia::render('Dashboard', [
-            'kpis' => $metrics->kpis(),
-            'ordersByMonth' => $metrics->ordersByMonth(),
-            'ordersByStatus' => $metrics->ordersByStatus(),
-            'lowStock' => $metrics->lowStock(),
-            'activity' => $metrics->recentActivity(),
+            'dashboard' => $metrics->forUser($user),
         ]);
     }
 }

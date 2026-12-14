@@ -63,6 +63,11 @@ import {
 } from '@/components/ui/sheet';
 import { useCopy } from '@/composables/useCopy';
 import { useFitColumns } from '@/composables/useFitColumns';
+import {
+    normalizeSearchQuery,
+    useServerSearch,
+} from '@/composables/useSearchHandler';
+import type { ServerSearchVisitHooks } from '@/composables/useSearchHandler';
 import { useVisibleColumns } from '@/composables/useVisibleColumns';
 import {
     copyableText,
@@ -131,6 +136,8 @@ const props = withDefaults(
          * and pagination (the full set is loaded server-side).
          */
         tree?: boolean;
+        /** Show the create button in the toolbar. Default: true. */
+        showCreate?: boolean;
         /** Show the edit (pencil) button per row. Default: true. */
         showEdit?: boolean;
         /** Show the delete (trash) button per row. Default: true. */
@@ -206,6 +213,12 @@ const props = withDefaults(
          */
         rowTint?: RowTintFn;
         /**
+         * Optional callback to preview a row in-page (e.g. a slide-over Sheet)
+         * instead of navigating away to `detailRoute`. Takes priority over
+         * `detailRoute` on Eye click and row double-click.
+         */
+        onPreview?: (row: ResourceRow) => void;
+        /**
          * When set, double-clicking a row navigates to this URL instead of
          * opening the edit sheet, and an Eye icon button appears in the row
          * actions column as the first action.
@@ -225,6 +238,7 @@ const props = withDefaults(
         extraQuery?: Record<string, unknown>;
     }>(),
     {
+        showCreate: true,
         showEdit: true,
         showDelete: true,
         showCopy: true,
@@ -1056,9 +1070,10 @@ function toggleTrashed() {
 }
 
 // --- Search (debounced) ---
-const search = ref(props.filters.search);
-
-function applyQuery() {
+function runQuery(
+    searchTerm: string,
+    visitOptions?: Partial<ServerSearchVisitHooks> & { partialOnly?: string[] },
+): void {
     // Tree mode loads the full dataset and filters client-side (see
     // displayTreeNodes), hence no server round-trip.
     if (!props.showSearch || props.tree) {
@@ -1073,25 +1088,59 @@ function applyQuery() {
     router.get(
         props.endpoint,
         {
-            search: search.value,
+            search: searchTerm,
             perPage: Number(perPageValue.value),
             ...sortParams,
             ...filterParam(),
             ...props.extraQuery,
             ...trashedParam(),
         },
-        { preserveState: true, replace: true, preserveScroll: true },
+        {
+            ...(visitOptions?.partialOnly
+                ? { only: visitOptions.partialOnly }
+                : {}),
+            preserveState: true,
+            replace: true,
+            preserveScroll: true,
+            onCancelToken: visitOptions?.onCancelToken,
+            onStart: visitOptions?.onStart,
+            onFinish: visitOptions?.onFinish,
+        },
     );
 }
 
+const {
+    query: search,
+    isSearching,
+    flush: flushSearch,
+    clear: clearSearch,
+    syncFromServer: syncSearchFromServer,
+} = useServerSearch({
+    initialValue: props.filters.search,
+    enabled: () => Boolean(props.showSearch) && !props.tree,
+    onSearch: (normalizedQuery, hooks) => {
+        runQuery(normalizedQuery, {
+            partialOnly: ['items', 'filters', 'facets', 'perPage'],
+            ...hooks,
+        });
+    },
+});
+
+function applyQuery(): void {
+    runQuery(normalizeSearchQuery(search.value), {
+        partialOnly: ['items', 'filters', 'facets', 'perPage'],
+    });
+}
+
+watch(
+    () => props.filters.search,
+    (val) => {
+        syncSearchFromServer(val);
+    },
+);
+
 // A page-owned parameter changed (e.g. the exclusion expression): reload the list.
 watch(() => props.extraQuery, applyQuery, { deep: true });
-
-let searchTimeout: ReturnType<typeof setTimeout> | undefined;
-watch(search, () => {
-    clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(applyQuery, 300);
-});
 
 // --- Tree search (client-side, preserving the ancestors) ---
 function nodeMatches(node: TreeNode, query: string): boolean {
@@ -1253,6 +1302,12 @@ function withReturnToIndex(url: string): string {
 // detail route > edit sheet > expand toggle. When the table is neither
 // navigable, editable, nor expandable the double-click is inert.
 function handleRowDblClick(row: ResourceRow): void {
+    if (!showTrashed.value && props.onPreview) {
+        props.onPreview(row);
+
+        return;
+    }
+
     if (!showTrashed.value && props.detailRoute) {
         router.visit(withReturnToIndex(props.detailRoute(row)));
 
@@ -1274,7 +1329,11 @@ function handleRowDblClick(row: ResourceRow): void {
 // table with no interaction (not editable, not expandable, no detail route)
 // shows the default cursor instead of a misleading pointer.
 const rowIsInteractive = computed(
-    () => Boolean(props.detailRoute) || canEdit.value || props.expandable,
+    () =>
+        Boolean(props.onPreview) ||
+        Boolean(props.detailRoute) ||
+        canEdit.value ||
+        props.expandable,
 );
 
 function openCopy(row: ResourceRow) {
@@ -1545,7 +1604,10 @@ function bulkForceDelete() {
                     <SearchInput
                         v-if="showSearch"
                         v-model="search"
+                        :loading="isSearching"
                         class="w-full sm:w-60"
+                        @clear="clearSearch"
+                        @submit="flushSearch"
                     />
                     <template v-if="facetDefs.length > 0">
                         <ResourceFacetFilter
@@ -1589,7 +1651,7 @@ function bulkForceDelete() {
                         @toggle="toggleColumn"
                     />
 
-                    <template v-if="!showTrashed && !readonly">
+                    <template v-if="!showTrashed && !readonly && showCreate">
                         <Button class="h-10" @click="openCreate">
                             <Plus class="size-4" />
                             {{ addLabel ?? `New ${singular}` }}
@@ -2036,7 +2098,28 @@ function bulkForceDelete() {
                                                         }"
                                                     >
                                                         <AppTooltip
-                                                            v-if="detailRoute"
+                                                            v-if="onPreview"
+                                                            text="Pratinjau"
+                                                        >
+                                                            <button
+                                                                aria-label="Pratinjau"
+                                                                class="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                                                                type="button"
+                                                                @click="
+                                                                    onPreview(
+                                                                        actionRow,
+                                                                    )
+                                                                "
+                                                            >
+                                                                <Eye
+                                                                    class="size-4"
+                                                                />
+                                                            </button>
+                                                        </AppTooltip>
+                                                        <AppTooltip
+                                                            v-else-if="
+                                                                detailRoute
+                                                            "
                                                             text="Open details"
                                                         >
                                                             <Link
@@ -2177,6 +2260,16 @@ function bulkForceDelete() {
                             @toggle="toggleRow"
                         >
                             <template #rowActions="{ row: actionRow }">
+                                <AppTooltip v-if="onPreview" text="Pratinjau">
+                                    <button
+                                        aria-label="Pratinjau"
+                                        class="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                                        type="button"
+                                        @click="onPreview(actionRow)"
+                                    >
+                                        <Eye class="size-4" />
+                                    </button>
+                                </AppTooltip>
                                 <slot :row="actionRow" name="rowActions" />
                             </template>
                         </ResourceCard>

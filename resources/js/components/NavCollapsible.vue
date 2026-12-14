@@ -65,8 +65,8 @@ const open = ref(
                     <AppIcon v-if="item.icon" :icon="item.icon" />
                     <span>{{ item.title }}</span>
                     <span
-                        v-if="item.count !== undefined"
-                        class="ml-auto shrink-0 rounded bg-primary/10 px-1.5 py-px text-[10px] font-medium text-primary tabular-nums group-data-[collapsible=icon]:hidden"
+                        v-if="item.count !== undefined && item.count > 0"
+                        class="ml-auto shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary tabular-nums group-data-[collapsible=icon]:hidden"
                         >{{ item.count }}</span
                     >
                 </Link>
@@ -91,8 +91,8 @@ const open = ref(
                     <AppIcon v-if="item.icon" :icon="item.icon" />
                     <span>{{ item.title }}</span>
                     <span
-                        v-if="item.count !== undefined"
-                        class="ml-auto shrink-0 rounded bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground tabular-nums group-data-[collapsible=icon]:hidden"
+                        v-if="item.count !== undefined && item.count > 0"
+                        class="ml-auto shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary tabular-nums group-data-[collapsible=icon]:hidden"
                         >{{ item.count }}</span
                     >
                 </Link>

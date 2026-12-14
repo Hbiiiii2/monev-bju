@@ -18,6 +18,7 @@ import {
     siIconBySlug,
     siSvg,
 } from '@/composables/useIconLibrary';
+import { useClientSearch } from '@/composables/useSearchHandler';
 
 const props = defineProps<{ modelValue: string | null | undefined }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
@@ -25,7 +26,11 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
 // --- State ---
 const MAX_VISIBLE = 240;
 const open = ref(false);
-const search = ref('');
+const {
+    query: search,
+    debouncedQuery: debouncedSearch,
+    clear: clearSearch,
+} = useClientSearch({ debounceMs: 150 });
 const activeTab = ref<'lucide' | 'si'>('lucide');
 
 // --- Parse stored value (e.g. "lucide:activity" or "si:github") ---
@@ -71,13 +76,13 @@ const currentSiIcon = computed((): SiIcon | null => {
 
 // --- Filtered lists (always search both tabs) ---
 const filteredLucide = computed(() => {
-    const q = search.value.toLowerCase().trim();
+    const q = debouncedSearch.value;
 
     return q ? ALL_LUCIDE.filter((i) => i.name.includes(q)) : ALL_LUCIDE;
 });
 
 const filteredSi = computed(() => {
-    const q = search.value.toLowerCase().trim();
+    const q = debouncedSearch.value;
 
     return q
         ? ALL_SI.filter(
@@ -143,13 +148,13 @@ const otherTabLabel = computed(() =>
 function selectLucide(name: string): void {
     emit('update:modelValue', `lucide:${name}`);
     open.value = false;
-    search.value = '';
+    clearSearch();
 }
 
 function selectSi(slug: string): void {
     emit('update:modelValue', `si:${slug}`);
     open.value = false;
-    search.value = '';
+    clearSearch();
 }
 
 function clear(): void {
@@ -167,7 +172,7 @@ watch(open, (isOpen) => {
         return;
     }
 
-    search.value = '';
+    clearSearch();
     activeTab.value = parsedValue.value?.prefix === 'si' ? 'si' : 'lucide';
 });
 </script>

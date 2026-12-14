@@ -22,10 +22,12 @@ class ActivityLog extends Model {
 
     protected $fillable = [
         'user_id',
+        'campus_id',
         'event',
         'subject_type',
         'subject_id',
         'description',
+        'metadata',
     ];
 
     /** @return BelongsTo<User, $this> */
@@ -33,11 +35,17 @@ class ActivityLog extends Model {
         return $this->belongsTo(User::class)->withTrashed();
     }
 
+    /** @return BelongsTo<Campus, $this> */
+    public function campus(): BelongsTo {
+        return $this->belongsTo(Campus::class)->withTrashed();
+    }
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array {
         return [
+            'metadata' => 'array',
             'created_at' => 'datetime',
         ];
     }

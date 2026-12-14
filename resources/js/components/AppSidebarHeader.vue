@@ -1,7 +1,8 @@
 <script lang="ts" setup>
-import { usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { Bell, BookOpen, ChevronDown, Search } from '@lucide/vue';
 import { computed } from 'vue';
+import NotificationController from '@/actions/App/Http/Controllers/NotificationController';
 import AppearanceToggle from '@/components/AppearanceToggle.vue';
 import AppTooltip from '@/components/AppTooltip.vue';
 import {
@@ -15,8 +16,10 @@ import UserMenuContent from '@/components/UserMenuContent.vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const unreadCount = computed(
+    () => page.props.navCounts?.['/notifications'] ?? 0,
+);
 
-// Platform-specific shortcut label (⌘ on macOS, otherwise Ctrl).
 const shortcut = computed(() => {
     if (typeof navigator === 'undefined') {
         return '⌘K';
@@ -46,7 +49,7 @@ function openPalette() {
             <Search class="size-4 shrink-0" />
             <span
                 class="w-px flex-1 overflow-hidden text-left text-ellipsis whitespace-nowrap"
-                >Search or type a command…</span
+                >Cari menu atau halaman…</span
             >
             <kbd
                 class="rounded border border-border bg-background px-1.5 py-0.5 font-sans text-xs"
@@ -58,22 +61,27 @@ function openPalette() {
         <div class="ml-auto flex items-center gap-2">
             <AppearanceToggle />
 
-            <AppTooltip side="bottom" text="Notifications">
-                <button
-                    aria-label="Notifications"
+            <AppTooltip side="bottom" text="Notifikasi">
+                <Link
+                    :href="NotificationController.index().url"
+                    aria-label="Notifikasi"
                     class="relative inline-flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    type="button"
                 >
                     <Bell class="size-5" />
                     <span
+                        v-if="unreadCount > 0"
                         class="absolute top-2 right-2.5 size-2 rounded-full bg-orange-500 ring-2 ring-card"
                     />
-                </button>
+                </Link>
             </AppTooltip>
 
-            <AppTooltip side="bottom" text="API documentation">
+            <AppTooltip
+                v-if="user?.role === 'super_admin'"
+                side="bottom"
+                text="Dokumentasi API"
+            >
                 <a
-                    aria-label="API documentation"
+                    aria-label="Dokumentasi API"
                     class="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     href="/docs/api"
                     rel="noopener noreferrer"
@@ -88,10 +96,10 @@ function openPalette() {
             <DropdownMenu>
                 <DropdownMenuTrigger as-child>
                     <button
-                        class="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-muted"
+                        class="flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1 transition-colors hover:bg-muted"
                         type="button"
                     >
-                        <UserInfo :user="user" />
+                        <UserInfo :show-role="true" :user="user" />
                         <ChevronDown
                             class="hidden size-4 text-muted-foreground sm:block"
                         />

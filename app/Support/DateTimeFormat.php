@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
@@ -26,6 +27,12 @@ final class DateTimeFormat {
 
     public static function timezone(): string {
         return (string) config('app.display_timezone');
+    }
+
+    public static function todayString(?CarbonInterface $referenceDate = null): string {
+        $date = $referenceDate ?? CarbonImmutable::now();
+
+        return self::inDisplayTimezone($date)->toDateString();
     }
 
     public static function display(CarbonInterface $date): string {

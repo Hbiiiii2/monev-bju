@@ -91,7 +91,7 @@ const icon = computed(() => {
                         :href="dashboard()"
                         class="transition-colors hover:text-primary"
                     >
-                        Admin Dashboard
+                        MONEV BJU
                     </Link>
                 </li>
                 <li

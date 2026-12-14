@@ -1,16 +1,14 @@
-/**
- * Shape of the dashboard payload provided by App\Services\Dashboard\DashboardMetrics.
- * Kept in one place so the page and its widgets stay in sync with the backend.
- */
+import type { UserRole } from './auth';
 
-export interface DashboardKpis {
-    customers: number;
-    products: number;
-    orders: number;
-    revenue: string;
+export interface DashboardKpiCard {
+    label: string;
+    value: number | string;
+    href?: string;
+    tint: string;
+    icon: string;
 }
 
-export interface MonthDatum {
+export interface ChartDatum {
     label: string;
     value: number;
 }
@@ -21,11 +19,22 @@ export interface StatusDatum {
     count: number;
 }
 
-export interface LowStockItem {
-    id: number;
-    name: string;
-    sku: string;
-    stock: number;
+export interface HighlightItem {
+    title: string;
+    subtitle: string;
+    badge: string;
+    color: string;
+    actual?: number;
+    target?: number;
+    percent?: number;
+}
+
+export interface StudentSummaryStatus {
+    period: string;
+    total_score: string;
+    compliance: string;
+    compliance_color: string;
+    is_finalized: boolean;
 }
 
 export interface ActivityItem {
@@ -36,4 +45,22 @@ export interface ActivityItem {
     note: string | null;
     occurredAt: string;
     occurredAtHuman: string;
+}
+
+export interface DashboardPayload {
+    role: UserRole;
+    contextLabel?: string | null;
+    kpis: DashboardKpiCard[];
+    barChart: {
+        title: string;
+        seriesName: string;
+        data: ChartDatum[];
+    };
+    donutChart: {
+        title: string;
+        items: StatusDatum[];
+    };
+    highlights: HighlightItem[];
+    summaryStatus?: StudentSummaryStatus | null;
+    activity: ActivityItem[];
 }

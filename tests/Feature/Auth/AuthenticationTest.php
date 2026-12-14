@@ -7,6 +7,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -16,7 +17,11 @@ class AuthenticationTest extends TestCase {
     public function test_login_screen_can_be_rendered() {
         $response = $this->get(route('login'));
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertInertia(static fn (Assert $page): Assert => $page
+                ->component('auth/Login')
+                ->missing('canUsePasskeys'),
+            );
     }
 
     public function test_users_can_authenticate_using_the_login_screen() {

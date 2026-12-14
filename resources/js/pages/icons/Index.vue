@@ -7,6 +7,7 @@ import SearchInput from '@/components/SearchInput.vue';
 import type { UnderlineTab } from '@/components/UnderlineTabs.vue';
 import UnderlineTabs from '@/components/UnderlineTabs.vue';
 import { ALL_LUCIDE, ALL_SI, siSvg } from '@/composables/useIconLibrary';
+import { useClientSearch } from '@/composables/useSearchHandler';
 import lucideTags from '@/data/lucide-tags.json';
 
 defineOptions({
@@ -19,7 +20,11 @@ const LUCIDE_TAGS = lucideTags as Record<string, string[]>;
 
 // --- State ---
 const MAX_VISIBLE = 10000;
-const search = ref('');
+const {
+    query: search,
+    debouncedQuery: debouncedSearch,
+    clear: clearSearch,
+} = useClientSearch({ debounceMs: 150 });
 
 // Remember the active icon tab in the session so a reload does not jump back.
 const TAB_STORAGE_KEY = 'icons-active-tab';
@@ -40,7 +45,7 @@ const copied = ref<string | null>(null);
 
 // --- Filtered lists ---
 const filteredLucide = computed(() => {
-    const q = search.value.toLowerCase().trim();
+    const q = debouncedSearch.value;
 
     if (!q) {
         return ALL_LUCIDE;
@@ -54,7 +59,7 @@ const filteredLucide = computed(() => {
 });
 
 const filteredSi = computed(() => {
-    const q = search.value.toLowerCase().trim();
+    const q = debouncedSearch.value;
 
     if (!q) {
         return ALL_SI;
@@ -104,6 +109,7 @@ async function copyValue(value: string): Promise<void> {
                             v-model="search"
                             class="ml-auto w-full sm:w-60"
                             placeholder="Search by name or topic…"
+                            @clear="clearSearch"
                         />
                     </template>
                 </UnderlineTabs>

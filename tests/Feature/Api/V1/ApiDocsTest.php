@@ -13,7 +13,14 @@ class ApiDocsTest extends TestCase {
         $this->assertIsArray($document);
         $this->assertArrayHasKey('paths', $document);
 
-        foreach (['/v1/users', '/v1/customers', '/v1/products', '/v1/categories'] as $path) {
+        foreach ([
+            '/v1/users',
+            '/v1/campuses',
+            '/v1/students',
+            '/v1/evaluation-periods',
+            '/v1/academic-records',
+            '/v1/performance-summaries',
+        ] as $path) {
             $this->assertArrayHasKey($path, $document['paths']);
         }
     }

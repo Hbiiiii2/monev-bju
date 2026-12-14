@@ -1,0 +1,9 @@
+[mysqld]
+innodb_buffer_pool_size = 256M
+innodb_redo_log_capacity = 128M
+innodb_flush_log_at_trx_commit = 2
+max_connections = 150
+tmp_table_size = 32M
+max_heap_table_size = 32M
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci

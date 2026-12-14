@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Link } from '@inertiajs/vue3';
-import { TrendingDown, TrendingUp } from '@lucide/vue';
+import { ArrowUpRight, TrendingDown, TrendingUp } from '@lucide/vue';
 import type { Component } from 'vue';
 
 defineProps<{
@@ -25,9 +25,11 @@ defineProps<{
 <template>
     <component
         :is="href ? Link : 'div'"
-        :class="href ? 'hover:shadow-card-lg' : ''"
+        :class="
+            href ? 'group hover:border-primary/40 hover:shadow-card-lg' : ''
+        "
         :href="href"
-        class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-card transition-shadow"
+        class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-card transition-all"
     >
         <div class="flex items-center justify-between">
             <div
@@ -36,6 +38,11 @@ defineProps<{
             >
                 <component :is="icon" class="size-5.5" />
             </div>
+
+            <ArrowUpRight
+                v-if="href && trend === undefined"
+                class="size-4 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+            />
 
             <!-- Trend-Indikator (optional) -->
             <template v-if="trend !== undefined">

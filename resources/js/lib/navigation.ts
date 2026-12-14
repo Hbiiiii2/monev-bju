@@ -1,126 +1,487 @@
 import {
     Activity,
-    BugOff,
-    Clock,
-    FormInput,
-    Globe,
-    Layers,
+    ArrowLeftRight,
+    Award,
+    Bell,
+    BookOpenCheck,
+    Briefcase,
+    Building2,
+    Calendar,
+    CalendarDays,
+    ClipboardCheck,
+    ClipboardList,
+    FileBarChart2,
+    FolderKanban,
+    GraduationCap,
     LayoutGrid,
-    LayoutTemplate,
-    Package,
-    Palette,
-    ScrollText,
-    ShoppingCart,
-    Tags,
-    Telescope,
+    RefreshCw,
+    Scale,
+    Sparkles,
+    Target,
+    Trophy,
+    UserCheck,
     UserCog,
     Users,
     UsersRound,
-    Wand2,
-    Wrench,
 } from '@lucide/vue';
 import { dashboard } from '@/routes';
-import type { NavItem, NavTreeItem } from '@/types';
+import type { NavItem, NavTreeItem, UserRole } from '@/types';
 
-// Single source of truth for the app navigation. The sidebar (AppSidebar.vue)
-// renders the tree below; the command palette (CommandPalette.vue) derives its
-// flat, searchable destination list from the same tree via `flattenNavItems`.
+interface NavLeafDef {
+    title: string;
+    href: NonNullable<NavItem['href']>;
+    icon: NavItem['icon'];
+}
 
-// Top-level, non-collapsible entries.
 export const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
     },
+    {
+        title: 'Notifikasi',
+        href: '/notifications',
+        icon: Bell,
+    },
 ];
 
-// Example sections built on the generic CRUD engine.
-const catalogNavItem: NavTreeItem = {
-    title: 'Catalog',
-    icon: Package,
-    defaultOpen: true,
-    items: [
-        { title: 'Customers', href: '/customers', icon: UsersRound },
-        { title: 'Products', href: '/products', icon: Package },
-        { title: 'Categories', href: '/categories', icon: Tags },
-        { title: 'Orders', href: '/orders', icon: ShoppingCart },
-    ],
-};
+const NAV_ITEMS = {
+    academicRecords: {
+        title: 'Data Akademik (SIAKAD)',
+        href: '/academic-records',
+        icon: GraduationCap,
+    },
+    academicSyncLogs: {
+        title: 'Log Sinkronisasi',
+        href: '/academic-sync-logs',
+        icon: RefreshCw,
+    },
+    contributions: {
+        title: 'Laporan Kontribusi',
+        href: '/contributions',
+        icon: Sparkles,
+    },
+    contributionProgress: {
+        title: 'Target & Progress',
+        href: '/contribution-progress',
+        icon: Target,
+    },
+    campusEvents: {
+        title: 'Kegiatan Kampus',
+        href: '/campus-events',
+        icon: CalendarDays,
+    },
+    contributionTargets: {
+        title: 'Target per Periode',
+        href: '/contribution-targets',
+        icon: Target,
+    },
+    organizations: {
+        title: 'Organisasi',
+        href: '/organizations',
+        icon: Users,
+    },
+    organizationApprovals: {
+        title: 'Approval Ketua Organisasi',
+        href: '/organization-approvals',
+        icon: UserCheck,
+    },
+    achievements: {
+        title: 'Prestasi',
+        href: '/achievements',
+        icon: Trophy,
+    },
+    internshipAssignments: {
+        title: 'Penempatan Magang',
+        href: '/internship-assignments',
+        icon: Briefcase,
+    },
+    internshipLogs: {
+        title: 'Logbook Magang',
+        href: '/internship-logs',
+        icon: BookOpenCheck,
+    },
+    internshipEvaluations: {
+        title: 'Evaluasi Bulanan',
+        href: '/internship-evaluations',
+        icon: ClipboardList,
+    },
+    internshipTransfers: {
+        title: 'Pemindahan Magang',
+        href: '/internship-transfers',
+        icon: ArrowLeftRight,
+    },
+    internshipPartners: {
+        title: 'Mitra Magang',
+        href: '/internship-partners',
+        icon: Building2,
+    },
+    internshipPrograms: {
+        title: 'Program Magang',
+        href: '/internship-programs',
+        icon: FolderKanban,
+    },
+    evaluations: {
+        title: 'Evaluasi Semester',
+        href: '/evaluations',
+        icon: ClipboardCheck,
+    },
+    academicReviews: {
+        title: 'Review Keputusan Akademik',
+        href: '/academic-reviews',
+        icon: Scale,
+    },
+    appeals: {
+        title: 'Keberatan (Appeal)',
+        href: '/appeals',
+        icon: Scale,
+    },
+    reports: {
+        title: 'Laporan & Ekspor',
+        href: '/reports',
+        icon: FileBarChart2,
+    },
+    students: {
+        title: 'Daftar Awardee',
+        href: '/students',
+        icon: UsersRound,
+    },
+    scholarshipRecipients: {
+        title: 'Penerima Beasiswa',
+        href: '/scholarship-recipients',
+        icon: UserCheck,
+    },
+    scholarships: {
+        title: 'Program Beasiswa',
+        href: '/scholarships',
+        icon: Award,
+    },
+    academicPeriods: {
+        title: 'Periode Semester',
+        href: '/academic-periods',
+        icon: Calendar,
+    },
+    campuses: {
+        title: 'Kampus',
+        href: '/campuses',
+        icon: Building2,
+    },
+    users: {
+        title: 'Pengguna & Peran',
+        href: '/users',
+        icon: Users,
+    },
+    activityLog: {
+        title: 'Audit Log',
+        href: '/logs/activity',
+        icon: Activity,
+    },
+} satisfies Record<string, NavLeafDef>;
 
-// Static example pages that showcase UI building blocks.
-const examplesNavItem: NavTreeItem = {
-    title: 'Examples',
-    icon: LayoutTemplate,
-    items: [
-        {
-            title: 'Form fields',
-            href: '/examples/form-fields',
-            icon: FormInput,
-        },
-        { title: 'Wizard', href: '/examples/wizard', icon: Wand2 },
-        { title: 'Components', href: '/examples/components', icon: Palette },
-    ],
-};
+function leaf(item: NavLeafDef, title?: string): NavTreeItem {
+    return {
+        title: title ?? item.title,
+        href: item.href,
+        icon: item.icon,
+    };
+}
 
-// Administration (admins only; the backend enforces it via the manage-users gate).
-const administrationNavItem: NavTreeItem = {
-    title: 'Administration',
-    icon: UserCog,
-    items: [{ title: 'Users', href: '/users', icon: Users }],
-};
+export function getManagementNavItems(role?: UserRole): NavTreeItem[] {
+    switch (role) {
+        case 'internship_pic':
+            return [
+                {
+                    title: 'Bimbingan Magang',
+                    icon: Briefcase,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.internshipLogs, 'Approval Logbook'),
+                        leaf(
+                            NAV_ITEMS.internshipEvaluations,
+                            'Penilaian Bulanan',
+                        ),
+                    ],
+                },
+            ];
 
-const logsNavItem: NavTreeItem = {
-    title: 'Logs',
-    icon: ScrollText,
-    defaultOpen: true,
-    items: [{ title: 'Activity', href: '/logs/activity', icon: Activity }],
-};
+        case 'organization_chair':
+            return [
+                {
+                    title: 'Organisasi / HIMA',
+                    icon: Users,
+                    defaultOpen: true,
+                    items: [
+                        leaf(
+                            NAV_ITEMS.organizationApprovals,
+                            'Approval Portofolio',
+                        ),
+                        leaf(NAV_ITEMS.organizations, 'Keanggotaan Organisasi'),
+                    ],
+                },
+            ];
 
-const laravelNavItem: NavTreeItem = {
-    title: 'Laravel',
-    icon: Globe,
-    defaultOpen: true,
-    items: [
-        {
-            title: 'Laravel Telescope',
-            href: '/telescope',
-            icon: Telescope,
-            external: true,
-        },
-    ],
-};
+        case 'student':
+            return [
+                leaf(NAV_ITEMS.academicRecords),
+                {
+                    title: 'Kontribusi Kampus',
+                    icon: Sparkles,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.contributions),
+                        leaf(NAV_ITEMS.contributionProgress),
+                    ],
+                },
+                {
+                    title: 'Prestasi & Organisasi',
+                    icon: Trophy,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.organizations),
+                        leaf(NAV_ITEMS.achievements),
+                    ],
+                },
+                leaf(NAV_ITEMS.internshipLogs),
+                {
+                    title: 'Evaluasi Beasiswa',
+                    icon: Award,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.evaluations),
+                        leaf(NAV_ITEMS.appeals),
+                    ],
+                },
+            ];
 
-const debugNavItem: NavTreeItem = {
-    title: 'Debug',
-    icon: BugOff,
-    defaultOpen: true,
-    items: [
-        { title: 'Scheduled tasks', href: '/debug/schedule', icon: Clock },
-        { title: 'Queue', href: '/debug/queue', icon: Layers },
-        logsNavItem,
-        laravelNavItem,
-    ],
-};
+        case 'academic_staff':
+            return [
+                {
+                    title: 'Akademik',
+                    icon: GraduationCap,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.academicRecords),
+                        leaf(NAV_ITEMS.academicSyncLogs),
+                    ],
+                },
+                {
+                    title: 'Evaluasi & Review',
+                    icon: Award,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.academicReviews),
+                        leaf(NAV_ITEMS.evaluations),
+                        leaf(NAV_ITEMS.appeals),
+                        leaf(NAV_ITEMS.reports),
+                    ],
+                },
+                {
+                    title: 'Monitoring Awardee',
+                    icon: UsersRound,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.students),
+                        leaf(NAV_ITEMS.organizations),
+                        leaf(NAV_ITEMS.internshipAssignments),
+                        leaf(NAV_ITEMS.internshipEvaluations),
+                    ],
+                },
+            ];
 
-// Tools (own collapsible menu item).
-const toolNavItem: NavTreeItem = {
-    title: 'Tools',
-    icon: Wrench,
-    items: [{ title: 'Icons', href: '/icons', icon: Palette }],
-};
+        case 'scholarship_staff':
+            return [
+                {
+                    title: 'Akademik',
+                    icon: GraduationCap,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.academicRecords),
+                        leaf(NAV_ITEMS.academicSyncLogs),
+                    ],
+                },
+                {
+                    title: 'Kontribusi & Kegiatan',
+                    icon: Sparkles,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.contributions),
+                        leaf(NAV_ITEMS.contributionProgress),
+                        leaf(NAV_ITEMS.campusEvents),
+                    ],
+                },
+                {
+                    title: 'Prestasi & Organisasi',
+                    icon: Trophy,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.organizations),
+                        leaf(NAV_ITEMS.achievements),
+                    ],
+                },
+                {
+                    title: 'Monitoring Magang',
+                    icon: Briefcase,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.internshipAssignments),
+                        leaf(NAV_ITEMS.internshipLogs),
+                        leaf(NAV_ITEMS.internshipEvaluations),
+                        leaf(NAV_ITEMS.internshipTransfers),
+                        leaf(NAV_ITEMS.internshipPartners),
+                        leaf(NAV_ITEMS.internshipPrograms),
+                    ],
+                },
+                {
+                    title: 'Evaluasi & Laporan',
+                    icon: Award,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.evaluations),
+                        leaf(NAV_ITEMS.academicReviews),
+                        leaf(NAV_ITEMS.appeals),
+                        leaf(NAV_ITEMS.reports),
+                    ],
+                },
+                {
+                    title: 'Awardee & Beasiswa',
+                    icon: UsersRound,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.students),
+                        leaf(NAV_ITEMS.scholarshipRecipients),
+                    ],
+                },
+                leaf(NAV_ITEMS.activityLog),
+            ];
 
-// Collapsible top-level menu items rendered by the sidebar.
-export const managementNavItems: NavTreeItem[] = [
-    catalogNavItem,
-    examplesNavItem,
-    administrationNavItem,
-    debugNavItem,
-    toolNavItem,
-];
+        case 'super_admin':
+            return [
+                {
+                    title: 'Akademik',
+                    icon: GraduationCap,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.academicRecords),
+                        leaf(NAV_ITEMS.academicSyncLogs),
+                    ],
+                },
+                {
+                    title: 'Kontribusi Kampus',
+                    icon: Sparkles,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.contributions),
+                        leaf(NAV_ITEMS.contributionProgress),
+                        leaf(NAV_ITEMS.campusEvents),
+                        leaf(NAV_ITEMS.contributionTargets),
+                    ],
+                },
+                {
+                    title: 'Prestasi & Organisasi',
+                    icon: Trophy,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.organizations),
+                        leaf(NAV_ITEMS.achievements),
+                    ],
+                },
+                {
+                    title: 'Kelola Magang',
+                    icon: Briefcase,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.internshipAssignments),
+                        leaf(NAV_ITEMS.internshipTransfers),
+                        leaf(NAV_ITEMS.internshipPartners),
+                        leaf(NAV_ITEMS.internshipPrograms),
+                        leaf(NAV_ITEMS.internshipLogs),
+                        leaf(NAV_ITEMS.internshipEvaluations),
+                    ],
+                },
+                {
+                    title: 'Evaluasi & Laporan',
+                    icon: Award,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.evaluations),
+                        leaf(NAV_ITEMS.academicReviews),
+                        leaf(NAV_ITEMS.appeals),
+                        leaf(NAV_ITEMS.reports),
+                    ],
+                },
+                {
+                    title: 'Master Data & Kebijakan',
+                    icon: UsersRound,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.students),
+                        leaf(NAV_ITEMS.scholarshipRecipients),
+                        leaf(NAV_ITEMS.scholarships),
+                        leaf(NAV_ITEMS.academicPeriods),
+                        leaf(NAV_ITEMS.campuses),
+                    ],
+                },
+                {
+                    title: 'Administrasi',
+                    icon: UserCog,
+                    defaultOpen: true,
+                    items: [leaf(NAV_ITEMS.users), leaf(NAV_ITEMS.activityLog)],
+                },
+            ];
 
-// Recursively merge row counts into a nav tree. Keys in `counts` are path
-// strings that must match a node's `href` exactly.
+        case 'campus_head':
+            return [
+                {
+                    title: 'Kontribusi Kampus',
+                    icon: Sparkles,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.contributions),
+                        leaf(NAV_ITEMS.contributionProgress),
+                        leaf(NAV_ITEMS.campusEvents),
+                        leaf(NAV_ITEMS.contributionTargets),
+                    ],
+                },
+                {
+                    title: 'Prestasi & Organisasi',
+                    icon: Trophy,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.organizations),
+                        leaf(NAV_ITEMS.achievements),
+                    ],
+                },
+                {
+                    title: 'Beasiswa & Evaluasi',
+                    icon: Award,
+                    defaultOpen: true,
+                    items: [
+                        leaf(NAV_ITEMS.evaluations),
+                        leaf(NAV_ITEMS.academicReviews),
+                        leaf(NAV_ITEMS.appeals),
+                        leaf(NAV_ITEMS.reports),
+                    ],
+                },
+                {
+                    title: 'Awardee & Kebijakan',
+                    icon: UsersRound,
+                    defaultOpen: false,
+                    items: [
+                        leaf(NAV_ITEMS.students),
+                        leaf(NAV_ITEMS.scholarshipRecipients),
+                        leaf(NAV_ITEMS.scholarships),
+                        leaf(NAV_ITEMS.academicPeriods),
+                    ],
+                },
+                leaf(NAV_ITEMS.academicRecords),
+            ];
+
+        default:
+            return [];
+    }
+}
+
 export function enrichWithCounts(
     items: NavTreeItem[],
     counts: Record<string, number>,
@@ -135,9 +496,6 @@ export function enrichWithCounts(
     }));
 }
 
-// Recursively collect every navigable leaf (an entry carrying an `href`) from a
-// nav tree. Collapsible group headers without an `href` are skipped, so the
-// result is a flat list suitable for the command palette's search.
 export function flattenNavItems(items: NavTreeItem[]): NavItem[] {
     return items.flatMap((item) => {
         const self: NavItem[] = item.href
@@ -149,8 +507,6 @@ export function flattenNavItems(items: NavTreeItem[]): NavItem[] {
     });
 }
 
-// Normalize a nav/breadcrumb href — either a plain path string or a Wayfinder
-// route object ({ url, method }) — down to its URL path for comparison.
 function hrefToUrl(href: NavItem['href'] | undefined): string | undefined {
     if (!href) {
         return undefined;
@@ -159,9 +515,6 @@ function hrefToUrl(href: NavItem['href'] | undefined): string | undefined {
     return typeof href === 'string' ? href : (href as { url?: string }).url;
 }
 
-// Resolve the sidebar menu icon registered for a destination href, so a page can
-// inherit its menu icon instead of re-declaring it. Returns undefined when the
-// href is not a menu destination.
 export function iconForHref(
     href: NavItem['href'] | undefined,
 ): NavItem['icon'] {
@@ -171,7 +524,7 @@ export function iconForHref(
         return undefined;
     }
 
-    return flattenNavItems([...mainNavItems, ...managementNavItems]).find(
+    return [...mainNavItems, ...Object.values(NAV_ITEMS)].find(
         (item) => hrefToUrl(item.href) === url,
     )?.icon;
 }

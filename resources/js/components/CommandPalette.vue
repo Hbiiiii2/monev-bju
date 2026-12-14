@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { CornerDownLeft, Search, XIcon } from '@lucide/vue';
 import { useEventListener, useMagicKeys, whenever } from '@vueuse/core';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -12,13 +12,15 @@ import {
 } from '@/components/ui/dialog';
 import {
     flattenNavItems,
+    getManagementNavItems,
     mainNavItems,
-    managementNavItems,
 } from '@/lib/navigation';
 
-// Flat list of all navigable destinations, derived from the shared navigation
-// tree so it never drifts from the sidebar.
-const flat = [...mainNavItems, ...flattenNavItems(managementNavItems)];
+const page = usePage();
+const flat = computed(() => [
+    ...mainNavItems,
+    ...flattenNavItems(getManagementNavItems(page.props.auth?.user?.role)),
+]);
 
 const open = ref(false);
 const query = ref('');
@@ -29,10 +31,10 @@ const results = computed(() => {
     const q = query.value.trim().toLowerCase();
 
     if (!q) {
-        return flat;
+        return flat.value;
     }
 
-    return flat.filter((item) => item.title.toLowerCase().includes(q));
+    return flat.value.filter((item) => item.title.toLowerCase().includes(q));
 });
 
 watch(results, () => {
@@ -48,7 +50,6 @@ watch(open, async (isOpen) => {
     }
 });
 
-// ⌘K / Ctrl+K opens the palette.
 const keys = useMagicKeys({
     passive: false,
     onEventFired(e) {
@@ -61,8 +62,6 @@ const keys = useMagicKeys({
 whenever(keys['Meta+k'], () => (open.value = !open.value));
 whenever(keys['Ctrl+k'], () => (open.value = !open.value));
 
-// Also openable via the search button in the header (decoupled via a window event).
-// Register only client-side — during SSR render (Node) there is no `window`.
 if (typeof window !== 'undefined') {
     useEventListener(window, 'open-command-palette', () => (open.value = true));
 }
@@ -86,14 +85,11 @@ function select(index = activeIndex.value) {
 
     const href = item.href;
 
-    // Nested groups (only `items`, no `href`) are not jump targets.
     if (!href) {
         return;
     }
 
     open.value = false;
-    // Trigger the navigation only after closing the dialog (avoid a render race
-    // between dialog unmount and Inertia visit).
     nextTick(() => router.get(href));
 }
 </script>
@@ -101,65 +97,68 @@ function select(index = activeIndex.value) {
 <template>
     <Dialog v-model:open="open">
         <DialogContent
-            class="gap-0 overflow-hidden p-0 sm:max-w-xl"
-            @keydown.down.prevent="move(1)"
-            @keydown.up.prevent="move(-1)"
-            @keydown.enter.prevent="select()"
+            :show-close-button="false"
+            class="max-w-lg gap-0 overflow-hidden p-0"
         >
-            <DialogTitle class="sr-only">Schnellsuche</DialogTitle>
+            <DialogTitle class="sr-only">Pencarian Cepat Menu</DialogTitle>
             <DialogDescription class="sr-only">
-                Jump to a section
+                Cari halaman atau modul MONEV Scholarship.
             </DialogDescription>
-            <div class="flex items-center gap-2 border-b px-4">
-                <Search class="size-4 shrink-0 text-muted-foreground" />
+
+            <div class="flex items-center border-b border-border px-3">
+                <Search class="mr-2 size-4 shrink-0 text-muted-foreground" />
                 <input
                     ref="inputRef"
                     v-model="query"
-                    class="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-                    placeholder="Search sections…"
+                    class="h-11 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                    placeholder="Ketik nama menu atau halaman..."
+                    type="text"
+                    @keydown.down.prevent="move(1)"
+                    @keydown.enter.prevent="select()"
+                    @keydown.up.prevent="move(-1)"
                 />
                 <button
                     v-if="query"
-                    class="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                    aria-label="Hapus pencarian"
+                    class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                     type="button"
                     @click="query = ''"
                 >
-                    <XIcon class="h-4 w-4" />
+                    <XIcon class="size-4" />
                 </button>
             </div>
 
-            <div class="max-h-80 overflow-y-auto p-2">
-                <button
-                    v-for="(item, i) in results"
-                    :key="item.title"
-                    :class="
-                        i === activeIndex
-                            ? 'bg-accent text-accent-foreground'
-                            : 'hover:bg-muted'
-                    "
-                    class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors"
-                    type="button"
-                    @click="select(i)"
-                    @mouseenter="activeIndex = i"
-                >
-                    <AppIcon
-                        v-if="item.icon"
-                        :icon="item.icon"
-                        class="size-4 text-black"
-                    />
-                    <span class="flex-1">{{ item.title }}</span>
-                    <CornerDownLeft
-                        v-if="i === activeIndex"
-                        class="size-3.5 text-black"
-                    />
-                </button>
-
+            <div class="max-h-72 overflow-y-auto p-1.5">
                 <p
                     v-if="results.length === 0"
                     class="px-3 py-6 text-center text-sm text-muted-foreground"
                 >
-                    No section found.
+                    Tidak ada hasil untuk "{{ query }}".
                 </p>
+                <button
+                    v-for="(item, index) in results"
+                    :key="String(item.href)"
+                    :class="
+                        index === activeIndex
+                            ? 'bg-accent text-accent-foreground'
+                            : 'text-foreground hover:bg-muted'
+                    "
+                    class="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors"
+                    type="button"
+                    @click="select(index)"
+                    @mouseenter="activeIndex = index"
+                >
+                    <AppIcon
+                        v-if="item.icon"
+                        :icon="item.icon"
+                        class="size-4 text-muted-foreground"
+                    />
+                    <span class="flex-1 truncate">{{ item.title }}</span>
+                    <CornerDownLeft
+                        v-if="index === activeIndex"
+                        class="size-3.5 text-muted-foreground"
+                    />
+                </button>
             </div>
         </DialogContent>
     </Dialog>

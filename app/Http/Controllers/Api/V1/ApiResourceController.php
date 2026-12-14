@@ -5,10 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Support\SearchQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+
+use function array_filter;
+use function array_intersect;
+use function array_map;
+use function array_values;
+use function explode;
+use function in_array;
 
 /**
  * Generic, read-only API base. Provides the shared query logic
@@ -98,20 +106,15 @@ abstract class ApiResourceController extends Controller {
      * @return LengthAwarePaginator<int, TModel>
      */
     protected function resolveCollection(Request $request): LengthAwarePaginator {
-        $search = trim((string) $request->input('search', ''));
+        $search = SearchQuery::fromRequest($request);
         $columns = $this->searchableColumns();
 
         return $this->baseQuery()
             ->with([...$this->eagerLoad(), ...$this->requestedIncludes($request)])
-            ->when($search !== '' && $columns !== [], function (Builder $query) use ($search, $columns): void {
-                $query->where(function (Builder $q) use ($search, $columns): void {
-                    foreach ($columns as $index => $column) {
-                        $index === 0
-                            ? $q->where($column, 'like', "%{$search}%")
-                            : $q->orWhere($column, 'like', "%{$search}%");
-                    }
-                });
-            })
+            ->when(
+                $search !== '' && $columns !== [],
+                static fn (Builder $query): Builder => SearchQuery::applyToColumns($query, $search, $columns),
+            )
             ->orderBy($this->defaultOrderColumn())
             ->paginate($this->perPage($request))
             ->withQueryString();

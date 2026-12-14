@@ -4,18 +4,14 @@ import SecurityController from '@/actions/App/Http/Controllers/Settings/Security
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
-import PasskeySection from '@/components/security/PasskeySection.vue';
 import TwoFactorSection from '@/components/security/TwoFactorSection.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/security';
-import type { PasskeySummary } from '@/types';
 
 type Props = {
     passwordRules: string;
     canManageTwoFactor: boolean;
-    canManagePasskeys: boolean;
-    passkeys: PasskeySummary[];
     twoFactorEnabled?: boolean;
     requiresConfirmation?: boolean;
 };
@@ -109,11 +105,6 @@ defineOptions({
             v-if="props.canManageTwoFactor"
             :enabled="props.twoFactorEnabled ?? false"
             :requires-confirmation="props.requiresConfirmation ?? false"
-        />
-
-        <PasskeySection
-            v-if="props.canManagePasskeys"
-            :passkeys="props.passkeys"
         />
     </div>
 </template>

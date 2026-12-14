@@ -14,6 +14,8 @@ const props = defineProps<{
     labels?: string[];
     /** Bar x-axis categories. */
     categories?: string[];
+    /** Custom hex colors for slices/series; falls back to default palette. */
+    colors?: string[];
     height?: number;
     /** Optional icon shown before the title. */
     icon?: Component;
@@ -41,6 +43,8 @@ const hasData = computed(() => {
 
 const options = computed<ApexOptions>(() => {
     const gridColor = mode.value === 'dark' ? '#2A3142' : '#EAECF2';
+    const activeColors =
+        props.colors && props.colors.length > 0 ? props.colors : palette;
 
     const base: ApexOptions = {
         chart: {
@@ -48,7 +52,7 @@ const options = computed<ApexOptions>(() => {
             toolbar: { show: false },
             background: 'transparent',
         },
-        colors: palette,
+        colors: activeColors,
         theme: { mode: mode.value },
         tooltip: { theme: mode.value },
         dataLabels: { enabled: false },
@@ -68,7 +72,7 @@ const options = computed<ApexOptions>(() => {
     return {
         ...base,
         chart: { ...base.chart, type: 'bar' },
-        colors: [palette[0]],
+        colors: [activeColors[0]],
         legend: { show: false },
         plotOptions: {
             bar: { borderRadius: 6, columnWidth: '45%', distributed: false },

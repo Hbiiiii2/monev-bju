@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import ActivityLogController from '@/actions/App/Http/Controllers/ActivityLogController';
 import ResourceIndex from '@/components/resource/ResourceIndex.vue';
 import type { ColumnConfig, Paginator, ResourceRow } from '@/types/resource';
 
@@ -9,27 +10,30 @@ defineProps<{
 
 defineOptions({
     layout: {
-        breadcrumbs: [{ title: 'Activity', href: '/logs/activity' }],
+        breadcrumbs: [
+            { title: 'Audit Log', href: ActivityLogController.index().url },
+        ],
     },
 });
 
 const columns: ColumnConfig[] = [
-    { key: 'created_at', label: 'When', type: 'datetime', sortable: true },
+    { key: 'created_at', label: 'Waktu', type: 'datetime', sortable: true },
     { key: 'event', label: 'Event', sortable: true },
-    { key: 'user_name', label: 'User' },
-    { key: 'description', label: 'Description', width: 'grow' },
+    { key: 'user_name', label: 'Aktor' },
+    { key: 'campus_name', label: 'Kampus', showFrom: 'lg' },
+    { key: 'description', label: 'Deskripsi', width: 'grow' },
 ];
 </script>
 
 <template>
     <ResourceIndex
         :columns="columns"
+        :endpoint="ActivityLogController.index().url"
         :fields="[]"
         :filters="filters"
         :rows="items"
-        endpoint="/logs/activity"
         readonly
-        singular="Activity"
+        singular="Audit Log"
         title=""
     />
 </template>

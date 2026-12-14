@@ -7,6 +7,7 @@ import NavMain from '@/components/NavMain.vue';
 import {
     Sidebar,
     SidebarContent,
+    SidebarFooter,
     SidebarGroup,
     SidebarHeader,
     SidebarMenu,
@@ -15,14 +16,45 @@ import {
 } from '@/components/ui/sidebar';
 import {
     enrichWithCounts,
+    getManagementNavItems,
     mainNavItems,
-    managementNavItems,
 } from '@/lib/navigation';
 import { dashboard } from '@/routes';
 
-const navCounts = computed(() => usePage().props.navCounts ?? {});
+const page = usePage();
+const navCounts = computed(() => page.props.navCounts ?? {});
+const currentUser = computed(() => page.props.auth?.user);
+const userRole = computed(() => currentUser.value?.role);
+const contextSubtitle = computed(() => {
+    const user = currentUser.value;
+
+    if (!user) {
+        return '';
+    }
+
+    if (user.organization_names && user.organization_names.length > 0) {
+        return user.organization_names.join(', ');
+    }
+
+    if (user.internship_partner_name) {
+        return user.internship_partner_name;
+    }
+
+    return user.campus_name ?? 'Lintas Kampus';
+});
+
+const enrichedMainItems = computed(() =>
+    mainNavItems.map((item) => ({
+        ...item,
+        count:
+            typeof item.href === 'string'
+                ? navCounts.value[item.href]
+                : undefined,
+    })),
+);
+
 const enrichedNavItems = computed(() =>
-    enrichWithCounts(managementNavItems, navCounts.value),
+    enrichWithCounts(getManagementNavItems(userRole.value), navCounts.value),
 );
 </script>
 
@@ -43,7 +75,7 @@ const enrichedNavItems = computed(() =>
             </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain :items="enrichedMainItems" />
 
             <div class="mx-5 border-t border-border/60" />
 
@@ -51,12 +83,33 @@ const enrichedNavItems = computed(() =>
                 <SidebarMenu class="gap-3.5">
                     <NavCollapsible
                         v-for="item in enrichedNavItems"
-                        :key="item.title"
+                        :key="`${userRole ?? 'guest'}-${item.title}`"
                         :item="item"
                     />
                 </SidebarMenu>
             </SidebarGroup>
         </SidebarContent>
+        <SidebarFooter
+            v-if="currentUser"
+            class="border-t border-border/60 p-3 group-data-[collapsible=icon]:hidden"
+        >
+            <div class="rounded-xl bg-muted/60 px-3 py-2.5 text-xs">
+                <p
+                    class="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
+                >
+                    {{ currentUser.role_label ?? currentUser.role }}
+                </p>
+                <p class="mt-0.5 truncate font-medium text-foreground">
+                    {{ contextSubtitle }}
+                </p>
+                <p
+                    v-if="currentUser.organization_term"
+                    class="mt-0.5 truncate text-[11px] text-muted-foreground"
+                >
+                    Masa Jabatan: {{ currentUser.organization_term }}
+                </p>
+            </div>
+        </SidebarFooter>
     </Sidebar>
     <slot />
 </template>

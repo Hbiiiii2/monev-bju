@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\SearchQuery;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,15 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
+use function array_diff;
+use function array_filter;
+use function array_keys;
+use function array_unique;
+use function array_values;
+use function explode;
 use function in_array;
+use function strtolower;
+use function trim;
 
 /**
  * Generic CRUD base for a resource. Concrete controllers provide the model,
@@ -30,7 +39,7 @@ use function in_array;
  */
 abstract class ResourceController extends Controller {
     public function index(Request $request): Response {
-        $search = trim((string) $request->input('search', ''));
+        $search = SearchQuery::fromRequest($request);
         $columns = $this->searchableColumns();
         $perPage = $this->perPage($request);
 
@@ -46,20 +55,13 @@ abstract class ResourceController extends Controller {
         $direction = strtolower((string) $request->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
         $sortExpressions = $this->sortExpressions();
 
-        $searchWhen = static function (Builder $query) use ($search, $columns): void {
-            $query->where(static function (Builder $q) use ($search, $columns): void {
-                foreach ($columns as $index => $column) {
-                    $index === 0
-                        ? $q->where($column, 'like', "%$search%")
-                        : $q->orWhere($column, 'like', "%$search%");
-                }
-            });
-        };
-
         // A bare (no-eager-load) clone of the search-narrowed base query, kept for
         // cascading facet option counts. Must be captured before applyFilters() mutates $query.
         $preFilterQuery = ($trashed ? $this->onlyTrashedQuery() : $this->baseQuery())
-            ->when($search !== '' && $columns !== [], $searchWhen);
+            ->when(
+                $search !== '' && $columns !== [],
+                static fn (Builder $query): Builder => SearchQuery::applyToColumns($query, $search, $columns),
+            );
         $this->narrowIndexQuery($preFilterQuery, $request);
 
         $query = (clone $preFilterQuery)
@@ -90,6 +92,15 @@ abstract class ResourceController extends Controller {
             ];
         }
 
+        // Skip extraProps() (dropdown options, reference tables) on partial Inertia
+        // reloads that only request core list props (e.g. debounced search, pagination).
+        $isPartial = $request->header('X-Inertia-Partial-Component') === $this->page();
+        $partialOnly = $isPartial
+            ? array_filter(explode(',', (string) $request->header('X-Inertia-Partial-Data', '')))
+            : [];
+        $basePropKeys = ['items', 'filters', 'perPage', 'pageSizes', 'sortableColumns', 'softDeletes', 'trashedCount', 'facets'];
+        $needsExtraProps = !$isPartial || $partialOnly === [] || array_diff($partialOnly, $basePropKeys) !== [];
+
         return Inertia::render($this->page(), [
             'items' => $items,
             'filters' => [
@@ -112,14 +123,14 @@ abstract class ResourceController extends Controller {
             // Controls the trash toggle in the frontend. The counter reports the
             // number of (soft-)deleted records within the current baseQuery scope.
             'softDeletes' => $this->usesSoftDeletes(),
-            'trashedCount' => $this->usesSoftDeletes()
+            'trashedCount' => fn (): int => $this->usesSoftDeletes()
                 ? $this->onlyTrashedQuery()->count()
                 : 0,
             // Faceted filter definitions + their currently active selection. The
             // frontend renders a filter menu from these and echoes the selection
             // back on search/sort/pagination. Empty when no filters are declared.
             'facets' => $this->facetProps($filters, $activeFilters, $preFilterQuery),
-            ...$this->extraProps(),
+            ...($needsExtraProps ? $this->extraProps() : []),
         ]);
     }
 
