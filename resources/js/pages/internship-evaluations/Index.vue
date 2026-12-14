@@ -139,8 +139,12 @@ function submitCreate(): void {
         </ResourceIndex>
 
         <Dialog v-if="canManage && canCreate" v-model:open="createOpen">
-            <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-                <DialogHeader>
+            <DialogContent
+                class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+            >
+                <DialogHeader
+                    class="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6"
+                >
                     <DialogTitle>Buat Evaluasi Magang Bulanan</DialogTitle>
                     <DialogDescription>
                         Satu penempatan hanya dapat memiliki satu evaluasi per
@@ -149,7 +153,11 @@ function submitCreate(): void {
                     </DialogDescription>
                 </DialogHeader>
 
-                <form class="space-y-4" @submit.prevent="submitCreate">
+                <form
+                    id="internship-eval-form"
+                    class="min-w-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-5 py-4 sm:px-6"
+                    @submit.prevent="submitCreate"
+                >
                     <div>
                         <Label for="eval-assignment"
                             >Penempatan Mahasiswa</Label
@@ -203,7 +211,7 @@ function submitCreate(): void {
                         <div
                             v-for="c in criteria"
                             :key="c.id"
-                            class="grid items-center gap-2 sm:grid-cols-3"
+                            class="grid items-center gap-2 sm:grid-cols-3 [&>*]:min-w-0"
                         >
                             <Label :for="`crit-${c.id}`" class="sm:col-span-2">
                                 {{ c.name }} (Bobot {{ c.weight }}%)
@@ -240,20 +248,26 @@ function submitCreate(): void {
                         Langsung finalisasi evaluasi bulan ini (tidak dapat
                         diubah setelah final)
                     </label>
-
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            @click="createOpen = false"
-                        >
-                            Batal
-                        </Button>
-                        <Button :disabled="createForm.processing" type="submit">
-                            Simpan Evaluasi
-                        </Button>
-                    </DialogFooter>
                 </form>
+
+                <DialogFooter
+                    class="shrink-0 border-t border-border bg-muted/20 px-5 py-3.5 sm:px-6"
+                >
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="createOpen = false"
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        :disabled="createForm.processing"
+                        form="internship-eval-form"
+                        type="submit"
+                    >
+                        Simpan Evaluasi
+                    </Button>
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     </div>

@@ -210,7 +210,9 @@ function printReport(): void {
                     </Button>
                 </div>
 
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div
+                    class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0"
+                >
                     <div>
                         <Label>Periode Evaluasi</Label>
                         <Select

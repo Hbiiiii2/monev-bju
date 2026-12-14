@@ -396,8 +396,12 @@ function submitForm(submitNow: boolean): void {
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-            <DialogHeader>
+        <DialogContent
+            class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
+        >
+            <DialogHeader
+                class="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6"
+            >
                 <DialogTitle>
                     {{
                         isEditing
@@ -411,10 +415,16 @@ function submitForm(submitNow: boolean): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <form class="space-y-4 py-2" @submit.prevent="submitForm(false)">
-                <div class="grid gap-4 sm:grid-cols-2">
+            <form
+                id="contribution-form"
+                class="min-w-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-5 py-4 sm:px-6"
+                @submit.prevent="submitForm(false)"
+            >
+                <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                     <div>
-                        <div class="flex items-center justify-between gap-2">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2"
+                        >
                             <Label for="contrib-period"
                                 >Periode Evaluasi *</Label
                             >
@@ -471,7 +481,9 @@ function submitForm(submitNow: boolean): void {
                     </div>
 
                     <div>
-                        <div class="flex items-center justify-between gap-2">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2"
+                        >
                             <Label for="contrib-category"
                                 >Kategori Kontribusi *</Label
                             >
@@ -554,7 +566,9 @@ function submitForm(submitNow: boolean): void {
                     </div>
 
                     <div>
-                        <div class="flex items-center justify-between gap-2">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2"
+                        >
                             <Label for="event-title">
                                 {{
                                     formType === 'committee'
@@ -597,7 +611,7 @@ function submitForm(submitNow: boolean): void {
                         </p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                         <div>
                             <Label for="event-started"
                                 >Mulai (Datetime) *</Label
@@ -729,7 +743,7 @@ function submitForm(submitNow: boolean): void {
                         </p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                         <div>
                             <Label for="ach-date">Date *</Label>
                             <Input
@@ -763,7 +777,7 @@ function submitForm(submitNow: boolean): void {
                         </div>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                         <div>
                             <Label for="ach-level">Tingkat Perlombaan *</Label>
                             <Select
@@ -900,7 +914,7 @@ function submitForm(submitNow: boolean): void {
                         </p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                         <div>
                             <Label for="dc-started">Date Time *</Label>
                             <Input
@@ -955,7 +969,7 @@ function submitForm(submitNow: boolean): void {
 
                 <!-- 5. Keanggotaan Organisasi / Komunitas -->
                 <template v-else-if="formType === 'organization'">
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                         <div>
                             <Label for="org-name">Nama Organisasi *</Label>
                             <Input
@@ -1008,7 +1022,7 @@ function submitForm(submitNow: boolean): void {
                         </p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                         <div>
                             <Label for="org-start">Mulai Masa Jabatan *</Label>
                             <Input
@@ -1089,32 +1103,35 @@ function submitForm(submitNow: boolean): void {
                         {{ form.errors.evidence_url }}
                     </p>
                 </div>
-
-                <DialogFooter class="gap-2 pt-2">
-                    <Button
-                        :disabled="form.processing"
-                        type="button"
-                        variant="outline"
-                        @click="emit('update:open', false)"
-                    >
-                        Batal
-                    </Button>
-                    <Button
-                        :disabled="form.processing"
-                        type="submit"
-                        variant="secondary"
-                    >
-                        Simpan Draft
-                    </Button>
-                    <Button
-                        :disabled="form.processing"
-                        type="button"
-                        @click="submitForm(true)"
-                    >
-                        Simpan &amp; Ajukan
-                    </Button>
-                </DialogFooter>
             </form>
+
+            <DialogFooter
+                class="shrink-0 border-t border-border bg-muted/20 px-5 py-3.5 sm:px-6"
+            >
+                <Button
+                    :disabled="form.processing"
+                    type="button"
+                    variant="outline"
+                    @click="emit('update:open', false)"
+                >
+                    Batal
+                </Button>
+                <Button
+                    :disabled="form.processing"
+                    form="contribution-form"
+                    type="submit"
+                    variant="secondary"
+                >
+                    Simpan Draft
+                </Button>
+                <Button
+                    :disabled="form.processing"
+                    type="button"
+                    @click="submitForm(true)"
+                >
+                    Simpan &amp; Ajukan
+                </Button>
+            </DialogFooter>
         </DialogContent>
     </Dialog>
 </template>

@@ -398,7 +398,10 @@ function submitTransferRequest(): void {
                     </DialogDescription>
                 </DialogHeader>
 
-                <form class="space-y-4" @submit.prevent="submitTransferRequest">
+                <form
+                    class="min-w-0 space-y-4"
+                    @submit.prevent="submitTransferRequest"
+                >
                     <div>
                         <Label for="req-to-program">
                             Program / Mitra Tujuan *
@@ -463,7 +466,7 @@ function submitTransferRequest(): void {
                         />
                     </div>
 
-                    <DialogFooter>
+                    <DialogFooter class="border-t border-border pt-4">
                         <Button
                             type="button"
                             variant="outline"

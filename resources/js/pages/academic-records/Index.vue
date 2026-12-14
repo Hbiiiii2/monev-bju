@@ -120,13 +120,13 @@ function submitImport(): void {
                     <DialogTitle>Import Data Akademik Resmi (CSV)</DialogTitle>
                     <DialogDescription>
                         Format header wajib:
-                        <code
+                        <code class="break-all"
                             >nim,ips,ipk,semester_credits,total_credits,academic_status,source_reference</code
                         >. Data yang gagal tidak akan menghapus data valid
                         sebelumnya.
                     </DialogDescription>
                 </DialogHeader>
-                <form class="space-y-4" @submit.prevent="submitImport">
+                <form class="min-w-0 space-y-4" @submit.prevent="submitImport">
                     <div>
                         <Label for="import-period">Periode Akademik</Label>
                         <Select v-model="importForm.academic_period_id">
@@ -164,7 +164,7 @@ function submitImport(): void {
                             {{ importForm.errors.csv_file }}
                         </p>
                     </div>
-                    <DialogFooter>
+                    <DialogFooter class="border-t border-border pt-4">
                         <Button
                             type="button"
                             variant="outline"

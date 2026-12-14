@@ -60,7 +60,7 @@ defineProps<{
                 <Label
                     v-if="field.colSpan !== 2"
                     aria-hidden="true"
-                    class="pointer-events-none opacity-0"
+                    class="pointer-events-none hidden opacity-0 sm:block"
                     >&nbsp;</Label
                 >
                 <label
@@ -160,7 +160,7 @@ defineProps<{
                     v-model="form[field.name]"
                     :disabled="field.disabled"
                     :placeholder="field.placeholder"
-                    class="flex min-h-24 w-full rounded-lg border border-input bg-white px-4 py-2.5 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
+                    class="flex min-h-24 w-full min-w-0 rounded-lg border border-input bg-white px-3.5 py-2.5 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
                     rows="4"
                 />
 
