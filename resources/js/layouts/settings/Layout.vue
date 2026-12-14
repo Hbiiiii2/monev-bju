@@ -8,15 +8,15 @@ import type { NavItem } from '@/types';
 
 const tabNavItems: NavItem[] = [
     {
-        title: 'Account',
+        title: 'Profil',
         href: editProfile(),
     },
     {
-        title: 'Appearance',
+        title: 'Tampilan',
         href: editAppearance(),
     },
     {
-        title: 'Security',
+        title: 'Keamanan',
         href: editSecurity(),
     },
 ];

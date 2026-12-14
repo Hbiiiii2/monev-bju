@@ -4,16 +4,18 @@ import { KeyRound } from '@lucide/vue';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
+import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { login } from '@/routes';
 import { update } from '@/routes/password';
 
 defineOptions({
     layout: {
-        title: 'Reset password',
-        description: 'Please enter your new password below',
+        title: 'Atur Ulang Kata Sandi',
+        description: 'Masukkan kata sandi baru untuk akun Anda di bawah ini.',
         icon: KeyRound,
     },
 });
@@ -28,63 +30,76 @@ const inputEmail = ref(props.email);
 </script>
 
 <template>
-    <Form
-        v-slot="{ errors, processing }"
-        :reset-on-success="['password', 'password_confirmation']"
-        :transform="(data) => ({ ...data, token, email })"
-        :action="update()"
-    >
-        <div class="grid gap-6">
-            <div class="grid gap-2">
-                <Label for="email">E-Mail-Adresse</Label>
-                <Input
-                    id="email"
-                    v-model="inputEmail"
-                    autocomplete="email"
-                    class="mt-1 block w-full"
-                    name="email"
-                    readonly
-                    type="email"
-                />
-                <InputError :message="errors.email" class="mt-2" />
-            </div>
+    <div class="space-y-6">
+        <Form
+            v-slot="{ errors, processing }"
+            :action="update()"
+            :reset-on-success="['password', 'password_confirmation']"
+            :transform="
+                (data) => ({ ...data, token: props.token, email: inputEmail })
+            "
+        >
+            <div class="grid gap-5">
+                <div class="grid gap-2">
+                    <Label for="email">Alamat Email</Label>
+                    <Input
+                        id="email"
+                        v-model="inputEmail"
+                        :readonly="props.email !== ''"
+                        autocomplete="email"
+                        class="mt-1 block w-full"
+                        name="email"
+                        required
+                        type="email"
+                    />
+                    <InputError :message="errors.email" class="mt-1" />
+                </div>
 
-            <div class="grid gap-2">
-                <Label for="password">Password</Label>
-                <PasswordInput
-                    id="password"
-                    :passwordrules="passwordRules"
-                    autocomplete="new-password"
-                    autofocus
-                    class="mt-1 block w-full"
-                    name="password"
-                    placeholder="Password"
-                />
-                <InputError :message="errors.password" />
-            </div>
+                <div class="grid gap-2">
+                    <Label for="password">Kata Sandi Baru</Label>
+                    <PasswordInput
+                        id="password"
+                        :passwordrules="passwordRules"
+                        autocomplete="new-password"
+                        autofocus
+                        class="mt-1 block w-full"
+                        name="password"
+                        placeholder="Masukkan kata sandi baru"
+                        required
+                    />
+                    <InputError :message="errors.password" />
+                </div>
 
-            <div class="grid gap-2">
-                <Label for="password_confirmation"> Confirm password </Label>
-                <PasswordInput
-                    id="password_confirmation"
-                    :passwordrules="passwordRules"
-                    autocomplete="new-password"
-                    class="mt-1 block w-full"
-                    name="password_confirmation"
-                    placeholder="Confirm password"
-                />
-                <InputError :message="errors.password_confirmation" />
-            </div>
+                <div class="grid gap-2">
+                    <Label for="password_confirmation">
+                        Konfirmasi Kata Sandi
+                    </Label>
+                    <PasswordInput
+                        id="password_confirmation"
+                        :passwordrules="passwordRules"
+                        autocomplete="new-password"
+                        class="mt-1 block w-full"
+                        name="password_confirmation"
+                        placeholder="Ulangi kata sandi baru"
+                        required
+                    />
+                    <InputError :message="errors.password_confirmation" />
+                </div>
 
-            <Button
-                :disabled="processing"
-                class="mt-4 w-full"
-                data-test="reset-password-button"
-                type="submit"
-            >
-                <Spinner v-if="processing" />
-                Reset password
-            </Button>
+                <Button
+                    :disabled="processing"
+                    class="mt-2 h-10 w-full"
+                    data-test="reset-password-button"
+                    type="submit"
+                >
+                    <Spinner v-if="processing" />
+                    Simpan Kata Sandi Baru
+                </Button>
+            </div>
+        </Form>
+
+        <div class="text-center text-sm text-muted-foreground">
+            <TextLink :href="login()">Kembali ke halaman masuk</TextLink>
         </div>
-    </Form>
+    </div>
 </template>

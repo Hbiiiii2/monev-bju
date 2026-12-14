@@ -12,9 +12,9 @@ import { email } from '@/routes/password';
 
 defineOptions({
     layout: {
-        title: 'Forgot password',
+        title: 'Lupa Kata Sandi',
         description:
-            'Enter your email address to receive a password reset link.',
+            'Masukkan alamat email akun Anda untuk menerima tautan atur ulang kata sandi.',
         icon: KeyRound,
     },
 });
@@ -25,23 +25,24 @@ defineProps<{
 </script>
 
 <template>
-    <div
-        v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
-    >
-        {{ status }}
-    </div>
-
     <div class="space-y-6">
+        <div
+            v-if="status"
+            class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300"
+        >
+            {{ status }}
+        </div>
+
         <Form v-slot="{ errors, processing }" :action="email()">
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">Alamat Email</Label>
                 <Input
                     id="email"
-                    autocomplete="off"
+                    autocomplete="email"
                     autofocus
                     name="email"
-                    placeholder="email@example.com"
+                    placeholder="nama@monev.ac.id"
+                    required
                     type="email"
                 />
                 <InputError :message="errors.email" />
@@ -50,18 +51,19 @@ defineProps<{
             <div class="my-6 flex items-center justify-start">
                 <Button
                     :disabled="processing"
-                    class="w-full"
+                    class="h-10 w-full"
                     data-test="email-password-reset-link-button"
+                    type="submit"
                 >
                     <Spinner v-if="processing" />
-                    Email password reset link
+                    Kirim Tautan Atur Ulang
                 </Button>
             </div>
         </Form>
 
         <div class="space-x-1 text-center text-sm text-muted-foreground">
-            <span>Or, return to</span>
-            <TextLink :href="login()">log in</TextLink>
+            <span>Sudah ingat kata sandi?</span>
+            <TextLink :href="login()">Kembali ke halaman masuk</TextLink>
         </div>
     </div>
 </template>

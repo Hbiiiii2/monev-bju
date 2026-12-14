@@ -6,12 +6,13 @@ namespace Tests\Feature\Settings;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ProfileUpdateTest extends TestCase {
     use RefreshDatabase;
 
-    public function test_profile_page_is_displayed() {
+    public function test_profile_page_is_displayed(): void {
         $user = User::factory()->create();
 
         $response = $this
@@ -21,7 +22,7 @@ class ProfileUpdateTest extends TestCase {
         $response->assertOk();
     }
 
-    public function test_profile_information_can_be_updated() {
+    public function test_profile_information_can_be_updated(): void {
         $user = User::factory()->create();
 
         $response = $this
@@ -42,7 +43,7 @@ class ProfileUpdateTest extends TestCase {
         $this->assertNull($user->email_verified_at);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged() {
+    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void {
         $user = User::factory()->create();
 
         $response = $this
@@ -59,37 +60,21 @@ class ProfileUpdateTest extends TestCase {
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account() {
+    public function test_user_cannot_delete_their_account(): void {
+        $this->assertFalse(Route::has('profile.destroy'));
+
         $user = User::factory()->create();
 
         $response = $this
             ->actingAs($user)
-            ->delete(route('profile.destroy'), [
+            ->delete('/settings/profile', [
                 'password' => 'password',
             ]);
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('home'));
-
-        $this->assertGuest();
-        $this->assertSoftDeleted($user);
-    }
-
-    public function test_correct_password_must_be_provided_to_delete_account() {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from(route('profile.edit'))
-            ->delete(route('profile.destroy'), [
-                'password' => 'wrong-password',
-            ]);
-
-        $response
-            ->assertSessionHasErrors('password')
-            ->assertRedirect(route('profile.edit'));
-
-        $this->assertNotNull($user->fresh());
+        $response->assertMethodNotAllowed();
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'deleted_at' => null,
+        ]);
     }
 }
