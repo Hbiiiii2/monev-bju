@@ -45,7 +45,7 @@ class InternshipAssignmentController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['notes'];
+        return ['notes', 'student.nim', 'student.user.name', 'program.name', 'program.partner.name', 'pic.name', 'activeMentorMember.user.name'];
     }
 
     protected function defaultOrderColumn(): string {

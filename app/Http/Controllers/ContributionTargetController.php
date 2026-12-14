@@ -44,7 +44,7 @@ class ContributionTargetController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['unit', 'notes'];
+        return ['unit', 'notes', 'category.name', 'evaluationPeriod.name'];
     }
 
     protected function eagerLoad(): array {

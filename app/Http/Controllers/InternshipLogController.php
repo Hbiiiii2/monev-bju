@@ -71,7 +71,7 @@ class InternshipLogController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['title', 'work_description'];
+        return ['title', 'work_description', 'assignment.student.nim', 'assignment.student.user.name', 'assignment.program.partner.name'];
     }
 
     protected function defaultOrderColumn(): string {

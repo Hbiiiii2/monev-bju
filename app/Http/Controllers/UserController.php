@@ -48,7 +48,7 @@ class UserController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['name', 'email'];
+        return ['name', 'email', 'student.nim', 'campus.name'];
     }
 
     protected function defaultOrderColumn(): string {

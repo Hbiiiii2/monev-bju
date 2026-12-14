@@ -85,7 +85,7 @@ class ContributionActivityController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['title', 'description', 'organizer', 'decree_number', 'role_in_activity', 'location', 'platform', 'competition_rank'];
+        return ['title', 'description', 'organizer', 'decree_number', 'role_in_activity', 'location', 'platform', 'competition_rank', 'student.nim', 'student.user.name'];
     }
 
     protected function defaultOrderColumn(): string {

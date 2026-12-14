@@ -57,7 +57,7 @@ class InternshipMonthlyEvaluationController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['evaluation_month', 'narrative_notes'];
+        return ['evaluation_month', 'narrative_notes', 'assignment.student.nim', 'assignment.student.user.name', 'assignment.program.partner.name'];
     }
 
     protected function defaultOrderColumn(): string {

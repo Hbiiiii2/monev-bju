@@ -39,7 +39,7 @@ class StudentController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['nim', 'study_program'];
+        return ['nim', 'study_program', 'user.name', 'user.email', 'campus.name'];
     }
 
     protected function defaultOrderColumn(): string {

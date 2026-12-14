@@ -15,7 +15,10 @@ use function is_numeric;
 use function is_string;
 use function mb_substr;
 use function preg_replace;
+use function str_contains;
 use function str_replace;
+use function strrpos;
+use function substr;
 use function trim;
 
 /**
@@ -98,6 +101,21 @@ final class SearchQuery {
 
         return $query->where(static function (Builder $inner) use ($normalized, $columns): void {
             foreach ($columns as $index => $column) {
+                if (str_contains($column, '.')) {
+                    $lastDot = (int) strrpos($column, '.');
+                    $relation = substr($column, 0, $lastDot);
+                    $relatedColumn = substr($column, $lastDot + 1);
+                    $callback = static fn (Builder $rel): Builder => self::whereLike($rel, $relatedColumn, $normalized);
+
+                    if ($index === 0) {
+                        $inner->whereHas($relation, $callback);
+                    } else {
+                        $inner->orWhereHas($relation, $callback);
+                    }
+
+                    continue;
+                }
+
                 self::whereLike($inner, $column, $normalized, $index === 0 ? 'and' : 'or');
             }
         });

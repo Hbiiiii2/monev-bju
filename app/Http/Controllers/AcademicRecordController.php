@@ -41,7 +41,7 @@ class AcademicRecordController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['source_reference'];
+        return ['source_reference', 'student.nim', 'student.user.name', 'academicPeriod.name'];
     }
 
     protected function defaultOrderColumn(): string {

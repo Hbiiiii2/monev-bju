@@ -32,7 +32,7 @@ class ScholarshipRecipientController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['notes'];
+        return ['notes', 'student.nim', 'student.user.name', 'scholarship.name', 'scholarship.code'];
     }
 
     protected function defaultOrderColumn(): string {

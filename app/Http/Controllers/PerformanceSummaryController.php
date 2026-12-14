@@ -69,7 +69,7 @@ class PerformanceSummaryController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['evaluator_notes', 'scholarship_decision_note', 'academic_review_notes'];
+        return ['evaluator_notes', 'scholarship_decision_note', 'academic_review_notes', 'student.nim', 'student.user.name', 'evaluationPeriod.name'];
     }
 
     protected function defaultOrderColumn(): string {

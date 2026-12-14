@@ -30,7 +30,7 @@ class InternshipProgramController extends ResourceController {
     }
 
     protected function searchableColumns(): array {
-        return ['name', 'description'];
+        return ['name', 'description', 'partner.name', 'evaluationPeriod.name'];
     }
 
     protected function defaultOrderColumn(): string {

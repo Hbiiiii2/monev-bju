@@ -275,6 +275,7 @@ class BsdInternshipPlacementsSeeder extends Seeder {
                 $mentor = $mentorsByPartner[$row['partner']];
 
                 $assignmentAttributes = [
+                    'evaluation_period_id' => $evaluationPeriod->id,
                     'pic_user_id' => $mentor->id,
                     'starts_at' => $startsAt,
                     'ends_at' => $endsAt,
@@ -282,22 +283,30 @@ class BsdInternshipPlacementsSeeder extends Seeder {
                     'notes' => "Penempatan magang Semester Gasal 2026/2027 — {$row['partner']}",
                 ];
 
-                $assignment = InternshipAssignment::withTrashed()
+                $existingAssignments = InternshipAssignment::withTrashed()
                     ->where('student_id', $student->id)
                     ->where('internship_program_id', $program->id)
-                    ->where('evaluation_period_id', $evaluationPeriod->id)
-                    ->first();
+                    ->orderBy('id')
+                    ->get();
+
+                $assignment = $existingAssignments->first();
 
                 if ($assignment instanceof InternshipAssignment) {
                     if ($assignment->trashed()) {
                         $assignment->restore();
                     }
                     $assignment->update($assignmentAttributes);
+
+                    foreach ($existingAssignments->slice(1) as $duplicate) {
+                        $duplicate->logs()->update(['internship_assignment_id' => $assignment->id]);
+                        if (!$duplicate->trashed()) {
+                            $duplicate->delete();
+                        }
+                    }
                 } else {
                     $assignment = InternshipAssignment::create([
                         'student_id' => $student->id,
                         'internship_program_id' => $program->id,
-                        'evaluation_period_id' => $evaluationPeriod->id,
                         ...$assignmentAttributes,
                     ]);
                 }
