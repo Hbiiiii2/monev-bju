@@ -21,6 +21,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    firstIndexedFieldError,
+    notifyFormValidationErrors,
+} from '@/lib/inertiaErrors';
 import type {
     EvidenceAttachmentItem,
     InternshipAssignmentOption,
@@ -47,6 +51,7 @@ const serverErrors = computed(
 
 const isEditing = computed(() => props.editingRow !== null);
 const existingAttachments = ref<EvidenceAttachmentItem[]>([]);
+const formElement = ref<HTMLFormElement | null>(null);
 
 const form = useForm({
     internship_assignment_id: '',
@@ -107,6 +112,10 @@ function handleAssignmentChange(val: unknown): void {
 }
 
 function submitForm(submitNow: boolean): void {
+    if (submitNow && formElement.value && !formElement.value.reportValidity()) {
+        return;
+    }
+
     form.submit_now = submitNow;
 
     const targetUrl =
@@ -127,6 +136,9 @@ function submitForm(submitNow: boolean): void {
         preserveScroll: true,
         onSuccess: () => {
             emit('update:open', false);
+        },
+        onError: (errors) => {
+            notifyFormValidationErrors(errors);
         },
     });
 }
@@ -149,7 +161,11 @@ function submitForm(submitNow: boolean): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <form class="space-y-4 py-2" @submit.prevent="submitForm(false)">
+            <form
+                ref="formElement"
+                class="space-y-4 py-2"
+                @submit.prevent="submitForm(false)"
+            >
                 <div>
                     <Label for="log-assignment">Penempatan Magang *</Label>
                     <Select
@@ -255,7 +271,11 @@ function submitForm(submitNow: boolean): void {
                     v-model="form.attachments"
                     v-model:removed-ids="form.removed_attachment_ids"
                     :error="
-                        form.errors.attachments ?? serverErrors['attachments.0']
+                        firstIndexedFieldError(
+                            'attachments',
+                            form.errors,
+                            serverErrors,
+                        )
                     "
                     :existing="existingAttachments"
                     :multiple="true"

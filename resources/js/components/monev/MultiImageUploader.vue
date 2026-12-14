@@ -9,6 +9,7 @@ import {
     Upload,
 } from '@lucide/vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import EvidencePreviewDialog from '@/components/monev/EvidencePreviewDialog.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -33,6 +34,7 @@ const props = withDefaults(
         removedIds?: number[];
         error?: string;
         inputId?: string;
+        maxSizeBytes?: number;
     }>(),
     {
         hint: 'Format JPG, PNG, WEBP, atau PDF (maks. 5 MB per file). Klik file untuk pratinjau.',
@@ -42,6 +44,7 @@ const props = withDefaults(
         removedIds: () => [],
         error: undefined,
         inputId: undefined,
+        maxSizeBytes: 5 * 1024 * 1024,
     },
 );
 
@@ -130,10 +133,25 @@ function handleFilesSelected(event: Event): void {
     }
 
     const picked = Array.from(input.files);
-    const next = props.multiple
-        ? [...props.modelValue, ...picked]
-        : picked.slice(0, 1);
-    emit('update:modelValue', next);
+    const oversized = picked.filter((file) => file.size > props.maxSizeBytes);
+    const valid = picked.filter((file) => file.size <= props.maxSizeBytes);
+
+    if (oversized.length > 0) {
+        const names = oversized
+            .map((file) => `${file.name} (${formatBytes(file.size)})`)
+            .join(', ');
+        toast.error(
+            `Ukuran file melebihi batas ${formatBytes(props.maxSizeBytes)}: ${names}`,
+        );
+    }
+
+    if (valid.length > 0) {
+        const next = props.multiple
+            ? [...props.modelValue, ...valid]
+            : valid.slice(0, 1);
+        emit('update:modelValue', next);
+    }
+
     input.value = '';
 }
 

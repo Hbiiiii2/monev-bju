@@ -23,6 +23,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { notifyFormValidationErrors } from '@/lib/inertiaErrors';
 import type { InternshipCriterionItem } from '@/types/monev';
 import type {
     ColumnConfig,
@@ -106,6 +107,9 @@ function submitCreate(): void {
     createForm.post(InternshipMonthlyEvaluationController.store().url, {
         onSuccess: () => {
             createOpen.value = false;
+        },
+        onError: (errors) => {
+            notifyFormValidationErrors(errors);
         },
     });
 }

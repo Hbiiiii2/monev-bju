@@ -36,6 +36,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { badgeClasses } from '@/lib/badgeColors';
+import { notifyFormValidationErrors } from '@/lib/inertiaErrors';
 import type { RoleOption } from '@/types/monev';
 import type { FieldOption, ResourceRow } from '@/types/resource';
 
@@ -193,11 +194,17 @@ function submitForm(): void {
         form.put(UserController.update(props.editingRow.id).url, {
             preserveScroll: true,
             onSuccess: () => emit('update:open', false),
+            onError: (errors) => {
+                notifyFormValidationErrors(errors);
+            },
         });
     } else {
         form.post(UserController.store().url, {
             preserveScroll: true,
             onSuccess: () => emit('update:open', false),
+            onError: (errors) => {
+                notifyFormValidationErrors(errors);
+            },
         });
     }
 }

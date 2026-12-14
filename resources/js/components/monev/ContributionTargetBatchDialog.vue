@@ -23,6 +23,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { notifyFormValidationErrors } from '@/lib/inertiaErrors';
 import type { ContributionTargetCategoryOption } from '@/types/monev';
 import type { FieldOption } from '@/types/resource';
 
@@ -270,6 +271,9 @@ function submitBatch(): void {
         preserveScroll: true,
         onSuccess: () => {
             emit('update:open', false);
+        },
+        onError: (errors) => {
+            notifyFormValidationErrors(errors);
         },
     });
 }

@@ -24,6 +24,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    firstIndexedFieldError,
+    notifyFormValidationErrors,
+} from '@/lib/inertiaErrors';
 import type {
     CampusEventOption,
     ContributionCategoryOption,
@@ -75,6 +79,7 @@ const serverErrors = computed(
 
 const isEditing = computed(() => props.editingRow !== null);
 const existingAttachments = ref<EvidenceAttachmentItem[]>([]);
+const formElement = ref<HTMLFormElement | null>(null);
 const isAutoAssignedPeriod = computed(() => props.periodOptions.length === 1);
 const autoAssignedPeriodLabel = computed(
     () => props.periodOptions[0]?.label ?? '',
@@ -298,6 +303,10 @@ function setSelectField(
 }
 
 function submitForm(submitNow: boolean): void {
+    if (submitNow && formElement.value && !formElement.value.reportValidity()) {
+        return;
+    }
+
     form.submit_now = submitNow;
 
     const targetUrl =
@@ -390,6 +399,9 @@ function submitForm(submitNow: boolean): void {
         onSuccess: () => {
             emit('update:open', false);
         },
+        onError: (errors) => {
+            notifyFormValidationErrors(errors);
+        },
     });
 }
 </script>
@@ -411,7 +423,11 @@ function submitForm(submitNow: boolean): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <form class="space-y-4 py-2" @submit.prevent="submitForm(false)">
+            <form
+                ref="formElement"
+                class="space-y-4 py-2"
+                @submit.prevent="submitForm(false)"
+            >
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <div class="flex items-center justify-between gap-2">
@@ -1050,7 +1066,11 @@ function submitForm(submitNow: boolean): void {
                     v-model="form.attachments"
                     v-model:removed-ids="form.removed_attachment_ids"
                     :error="
-                        form.errors.attachments ?? serverErrors['attachments.0']
+                        firstIndexedFieldError(
+                            'attachments',
+                            form.errors,
+                            serverErrors,
+                        )
                     "
                     :existing="existingAttachments"
                     :label="

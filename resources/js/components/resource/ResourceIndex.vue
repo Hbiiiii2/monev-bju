@@ -69,6 +69,7 @@ import {
 } from '@/composables/useSearchHandler';
 import type { ServerSearchVisitHooks } from '@/composables/useSearchHandler';
 import { useVisibleColumns } from '@/composables/useVisibleColumns';
+import { notifyFormValidationErrors } from '@/lib/inertiaErrors';
 import {
     copyableText,
     hasCopyableContent,
@@ -1390,6 +1391,9 @@ async function submit() {
             editingId.value = null;
             creatingNew.value = false;
             form.reset();
+        },
+        onError: (errors: Record<string, string | undefined>) => {
+            notifyFormValidationErrors(errors);
         },
     };
 
