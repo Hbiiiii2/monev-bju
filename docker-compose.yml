@@ -1,3 +1,34 @@
+x-app-env: &app-env
+  APP_ENV: production
+  APP_DEBUG: ${APP_DEBUG:-false}
+  APP_KEY: ${APP_KEY:?Set APP_KEY in .env or .env.production}
+  APP_URL: ${APP_URL:-http://localhost:8080}
+  APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-Asia/Jakarta}
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_DATABASE: ${DB_DATABASE:-monev_bju}
+  DB_USERNAME: ${DB_USERNAME:-monev}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env or .env.production}
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env or .env.production}
+  REDIS_DB: ${REDIS_DB:-0}
+  REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
+  REDIS_SESSION_DB: ${REDIS_SESSION_DB:-2}
+  REDIS_PERSISTENT: ${REDIS_PERSISTENT:-true}
+  CACHE_STORE: redis
+  SESSION_DRIVER: redis
+  SESSION_CONNECTION: session
+  SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+  QUEUE_CONNECTION: redis
+  REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-120}
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: ${LOG_LEVEL:-warning}
+  TELESCOPE_ENABLED: "false"
+  DEBUGBAR_ENABLED: "false"
+
 x-app-common: &app-common
   build:
     context: .
@@ -5,37 +36,10 @@ x-app-common: &app-common
   image: monev-bju:latest
   restart: unless-stopped
   env_file:
+    - path: .env
+      required: false
     - path: .env.production
       required: false
-  environment:
-    APP_ENV: production
-    APP_DEBUG: ${APP_DEBUG:-false}
-    APP_KEY: ${APP_KEY:?Set APP_KEY in .env.production or environment}
-    APP_URL: ${APP_URL:-http://localhost:8080}
-    APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-Asia/Jakarta}
-    DB_CONNECTION: mysql
-    DB_HOST: mysql
-    DB_PORT: 3306
-    DB_DATABASE: ${DB_DATABASE:-monev_bju}
-    DB_USERNAME: ${DB_USERNAME:-monev}
-    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production or environment}
-    REDIS_CLIENT: phpredis
-    REDIS_HOST: redis
-    REDIS_PORT: 6379
-    REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production or environment}
-    REDIS_DB: ${REDIS_DB:-0}
-    REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
-    REDIS_SESSION_DB: ${REDIS_SESSION_DB:-2}
-    REDIS_PERSISTENT: ${REDIS_PERSISTENT:-true}
-    CACHE_STORE: redis
-    SESSION_DRIVER: redis
-    SESSION_CONNECTION: session
-    QUEUE_CONNECTION: redis
-    REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-120}
-    LOG_CHANNEL: stderr
-    LOG_LEVEL: ${LOG_LEVEL:-warning}
-    TELESCOPE_ENABLED: "false"
-    DEBUGBAR_ENABLED: "false"
   volumes:
     - app_storage:/app/storage/app
   depends_on:
@@ -55,36 +59,9 @@ services:
   app:
     <<: *app-common
     environment:
-      APP_ENV: production
-      APP_DEBUG: ${APP_DEBUG:-false}
-      APP_KEY: ${APP_KEY:?Set APP_KEY in .env.production or environment}
-      APP_URL: ${APP_URL:-http://localhost:8080}
-      APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-Asia/Jakarta}
+      <<: *app-env
       CONTAINER_ROLE: app
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
-      DB_CONNECTION: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-monev_bju}
-      DB_USERNAME: ${DB_USERNAME:-monev}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production or environment}
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production or environment}
-      REDIS_DB: ${REDIS_DB:-0}
-      REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
-      REDIS_SESSION_DB: ${REDIS_SESSION_DB:-2}
-      REDIS_PERSISTENT: ${REDIS_PERSISTENT:-true}
-      CACHE_STORE: redis
-      SESSION_DRIVER: redis
-      SESSION_CONNECTION: session
-      QUEUE_CONNECTION: redis
-      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-120}
-      LOG_CHANNEL: stderr
-      LOG_LEVEL: ${LOG_LEVEL:-warning}
-      TELESCOPE_ENABLED: "false"
-      DEBUGBAR_ENABLED: "false"
     ports:
       - "${APP_PORT:-8080}:8080"
     healthcheck:
@@ -97,35 +74,8 @@ services:
   worker:
     <<: *app-common
     environment:
-      APP_ENV: production
-      APP_DEBUG: ${APP_DEBUG:-false}
-      APP_KEY: ${APP_KEY:?Set APP_KEY in .env.production or environment}
-      APP_URL: ${APP_URL:-http://localhost:8080}
-      APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-Asia/Jakarta}
+      <<: *app-env
       CONTAINER_ROLE: worker
-      DB_CONNECTION: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-monev_bju}
-      DB_USERNAME: ${DB_USERNAME:-monev}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production or environment}
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production or environment}
-      REDIS_DB: ${REDIS_DB:-0}
-      REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
-      REDIS_SESSION_DB: ${REDIS_SESSION_DB:-2}
-      REDIS_PERSISTENT: ${REDIS_PERSISTENT:-true}
-      CACHE_STORE: redis
-      SESSION_DRIVER: redis
-      SESSION_CONNECTION: session
-      QUEUE_CONNECTION: redis
-      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-120}
-      LOG_CHANNEL: stderr
-      LOG_LEVEL: ${LOG_LEVEL:-warning}
-      TELESCOPE_ENABLED: "false"
-      DEBUGBAR_ENABLED: "false"
     depends_on:
       app:
         condition: service_healthy
@@ -137,35 +87,8 @@ services:
   scheduler:
     <<: *app-common
     environment:
-      APP_ENV: production
-      APP_DEBUG: ${APP_DEBUG:-false}
-      APP_KEY: ${APP_KEY:?Set APP_KEY in .env.production or environment}
-      APP_URL: ${APP_URL:-http://localhost:8080}
-      APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-Asia/Jakarta}
+      <<: *app-env
       CONTAINER_ROLE: scheduler
-      DB_CONNECTION: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-monev_bju}
-      DB_USERNAME: ${DB_USERNAME:-monev}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production or environment}
-      REDIS_CLIENT: phpredis
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production or environment}
-      REDIS_DB: ${REDIS_DB:-0}
-      REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
-      REDIS_SESSION_DB: ${REDIS_SESSION_DB:-2}
-      REDIS_PERSISTENT: ${REDIS_PERSISTENT:-true}
-      CACHE_STORE: redis
-      SESSION_DRIVER: redis
-      SESSION_CONNECTION: session
-      QUEUE_CONNECTION: redis
-      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-120}
-      LOG_CHANNEL: stderr
-      LOG_LEVEL: ${LOG_LEVEL:-warning}
-      TELESCOPE_ENABLED: "false"
-      DEBUGBAR_ENABLED: "false"
     depends_on:
       app:
         condition: service_healthy
@@ -174,14 +97,31 @@ services:
       redis:
         condition: service_healthy
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - monev_net
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
   mysql:
     image: mysql:8.4
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-monev_bju}
       MYSQL_USER: ${DB_USERNAME:-monev}
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production or environment}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env.production or environment}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env or .env.production}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env or .env.production}
     volumes:
       - mysql_data:/var/lib/mysql
       - ./scripts/docker/mysql.cnf:/etc/mysql/conf.d/zz-monev.cnf:ro
@@ -202,16 +142,18 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env or .env.production}
     command:
       - redis-server
       - /usr/local/etc/redis/redis.conf
       - --requirepass
-      - ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production or environment}
+      - ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env or .env.production}
     volumes:
       - redis_data:/data
       - ./scripts/docker/redis.conf:/usr/local/etc/redis/redis.conf:ro
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
