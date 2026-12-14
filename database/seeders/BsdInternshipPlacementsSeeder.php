@@ -202,9 +202,18 @@ class BsdInternshipPlacementsSeeder extends Seeder {
     public function run(): void {
         $this->call(BsdEventsAndPartnersSeeder::class);
 
+        self::seedPlacements(self::placementDataset());
+    }
+
+    /**
+     * Upserts internship assignments and mentor memberships for the given placement rows.
+     *
+     * @param  list<array{partner: string, nim: string, name: string, entry_year: int}>  $rows
+     */
+    public static function seedPlacements(array $rows): void {
         $passwordHash = Hash::make('password');
 
-        DB::transaction(static function () use ($passwordHash): void {
+        DB::transaction(static function () use ($rows, $passwordHash): void {
             $bsdCampus = BjuScholarshipSeeder::seedBsdCampus();
 
             $activeAcademicPeriod = AcademicPeriod::where('is_active', true)->first()
@@ -235,7 +244,7 @@ class BsdInternshipPlacementsSeeder extends Seeder {
             $startsAt = $activeAcademicPeriod->starts_at->toDateString();
             $endsAt = $activeAcademicPeriod->ends_at->toDateString();
 
-            foreach (self::placementDataset() as $row) {
+            foreach ($rows as $row) {
                 $student = Student::withTrashed()->where('nim', $row['nim'])->first();
                 if ($student instanceof Student) {
                     if ($student->trashed()) {
