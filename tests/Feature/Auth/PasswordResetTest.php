@@ -8,8 +8,10 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Transport\ResendTransport;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Features;
@@ -155,5 +157,13 @@ class PasswordResetTest extends TestCase {
             'event' => 'auth.password_reset_blocked_inactive',
             'user_id' => $user->id,
         ]);
+    }
+
+    public function test_resend_mailer_transport_can_be_resolved(): void {
+        config(['services.resend.key' => 're_test_dummy_key']);
+
+        $mailer = Mail::mailer('resend');
+
+        $this->assertInstanceOf(ResendTransport::class, $mailer->getSymfonyTransport());
     }
 }
