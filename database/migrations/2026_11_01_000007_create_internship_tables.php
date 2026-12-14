@@ -117,8 +117,8 @@ return new class extends Migration {
 
         Schema::create('internship_evaluation_details', static function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('internship_monthly_evaluation_id')->constrained('internship_monthly_evaluations')->cascadeOnDelete();
-            $table->foreignId('internship_evaluation_criterion_id')->constrained('internship_evaluation_criteria')->restrictOnDelete();
+            $table->foreignId('internship_monthly_evaluation_id')->constrained('internship_monthly_evaluations', 'id', 'intern_eval_det_eval_fk')->cascadeOnDelete();
+            $table->foreignId('internship_evaluation_criterion_id')->constrained('internship_evaluation_criteria', 'id', 'intern_eval_det_crit_fk')->restrictOnDelete();
             $table->decimal('score', 5, 2);
             $table->decimal('weight_snapshot', 5, 2);
             $table->decimal('weighted_score', 5, 2);

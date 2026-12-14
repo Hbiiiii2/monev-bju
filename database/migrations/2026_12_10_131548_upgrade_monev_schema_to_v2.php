@@ -29,7 +29,7 @@ return new class extends Migration {
             $table->foreignId('organization_appointment_id')
                 ->nullable()
                 ->after('chair_decided_by')
-                ->constrained('organization_appointments')
+                ->constrained('organization_appointments', 'id', 'org_port_events_appt_fk')
                 ->nullOnDelete();
         });
 
@@ -198,7 +198,8 @@ return new class extends Migration {
         Schema::dropIfExists('internship_assignment_members');
 
         Schema::table('organization_portfolio_events', static function (Blueprint $table): void {
-            $table->dropConstrainedForeignId('organization_appointment_id');
+            $table->dropForeign('org_port_events_appt_fk');
+            $table->dropColumn('organization_appointment_id');
         });
 
         Schema::dropIfExists('organization_appointments');

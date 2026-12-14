@@ -17,9 +17,9 @@ return new class extends Migration {
         });
 
         Schema::table('internship_logs', static function (Blueprint $table): void {
+            $table->dropForeign(['student_id']);
             $table->dropIndex(['student_id', 'activity_date']);
-            $table->dropConstrainedForeignId('student_id');
-            $table->dropColumn(['evidence_file_path', 'evidence_file_name']);
+            $table->dropColumn(['student_id', 'evidence_file_path', 'evidence_file_name']);
             $table->index(['internship_assignment_id', 'activity_date'], 'internship_logs_assign_date_idx');
         });
 

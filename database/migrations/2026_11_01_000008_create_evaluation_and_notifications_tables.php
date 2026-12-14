@@ -29,7 +29,7 @@ return new class extends Migration {
             $table->timestamps();
 
             $table->unique(['student_id', 'evaluation_period_id'], 'performance_summary_student_period_unique');
-            $table->index(['evaluation_period_id', 'compliance_status']);
+            $table->index(['evaluation_period_id', 'compliance_status'], 'perf_sum_period_compliance_idx');
         });
 
         Schema::create('notifications', static function (Blueprint $table): void {
