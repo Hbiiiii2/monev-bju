@@ -25,7 +25,7 @@ case "$ROLE" in
             su -s /bin/sh www-data -c "php artisan migrate --force"
         fi
         su -s /bin/sh www-data -c "php artisan optimize"
-        exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf
+        exec /usr/local/sbin/php-fpm -F
         ;;
     worker)
         su -s /bin/sh www-data -c "php artisan config:cache"
