@@ -7,7 +7,7 @@ const props = defineProps<{ class?: HTMLAttributes["class"] }>()
 
 <template>
   <div
-    :class="cn('flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end', props.class)"
+    :class="cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', props.class)"
     data-slot="dialog-footer"
   >
     <slot />

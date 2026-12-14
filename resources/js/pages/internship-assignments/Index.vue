@@ -205,10 +205,7 @@ function submitQuickTransfer(): void {
                     </DialogDescription>
                 </DialogHeader>
 
-                <form
-                    class="min-w-0 space-y-4"
-                    @submit.prevent="submitQuickTransfer"
-                >
+                <form class="space-y-4" @submit.prevent="submitQuickTransfer">
                     <div>
                         <Label for="quick-date">Tanggal Efektif *</Label>
                         <Input
@@ -297,7 +294,7 @@ function submitQuickTransfer(): void {
                         />
                     </div>
 
-                    <DialogFooter class="border-t border-border pt-4">
+                    <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"

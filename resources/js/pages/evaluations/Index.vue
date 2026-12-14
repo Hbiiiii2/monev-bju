@@ -155,10 +155,7 @@ function submitRecalculate(): void {
                         kepatuhan untuk evaluasi yang belum difinalisasi.
                     </DialogDescription>
                 </DialogHeader>
-                <form
-                    class="min-w-0 space-y-4"
-                    @submit.prevent="submitRecalculate"
-                >
+                <form class="space-y-4" @submit.prevent="submitRecalculate">
                     <div>
                         <Label for="recalc-period">Periode Evaluasi</Label>
                         <Select v-model="recalcForm.evaluation_period_id">
@@ -179,7 +176,7 @@ function submitRecalculate(): void {
                             </SelectContent>
                         </Select>
                     </div>
-                    <DialogFooter class="border-t border-border pt-4">
+                    <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"

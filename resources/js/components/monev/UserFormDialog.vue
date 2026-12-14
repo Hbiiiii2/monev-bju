@@ -205,12 +205,8 @@ function submitForm(): void {
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent
-            class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
-        >
-            <DialogHeader
-                class="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6"
-            >
+        <DialogContent class="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
                 <DialogTitle class="flex items-center gap-2 text-lg">
                     <UserPlus class="size-5 text-primary" />
                     {{
@@ -226,14 +222,10 @@ function submitForm(): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <form
-                id="user-account-form"
-                class="min-w-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-5 py-4 sm:px-6"
-                @submit.prevent="submitForm"
-            >
+            <form class="space-y-5 py-2" @submit.prevent="submitForm">
                 <div class="space-y-2.5">
                     <Label>Pilih Peran Akun *</Label>
-                    <div class="grid gap-2.5 sm:grid-cols-2 [&>*]:min-w-0">
+                    <div class="grid gap-2.5 sm:grid-cols-2">
                         <button
                             v-for="opt in roleOptions"
                             :key="opt.value"
@@ -309,7 +301,7 @@ function submitForm(): void {
                         </p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+                    <div class="grid gap-4 sm:grid-cols-3">
                         <div class="sm:col-span-2">
                             <Label for="user-org-name"
                                 >Nama Organisasi / HIMA *</Label
@@ -353,7 +345,7 @@ function submitForm(): void {
                         </div>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                    <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <Label for="user-appt-from"
                                 >Mulai Masa Jabatan</Label
@@ -437,7 +429,7 @@ function submitForm(): void {
                 </div>
 
                 <!-- Core Account Fields -->
-                <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <Label for="user-name">Nama Lengkap *</Label>
                         <Input
@@ -537,7 +529,7 @@ function submitForm(): void {
 
                     <div
                         v-if="form.create_student_profile"
-                        class="grid gap-3 pt-1 sm:grid-cols-3 [&>*]:min-w-0"
+                        class="grid gap-3 pt-1 sm:grid-cols-3"
                     >
                         <div>
                             <Label for="student-nim">NIM *</Label>
@@ -593,27 +585,25 @@ function submitForm(): void {
                     <Checkbox id="user-is-active" v-model="form.is_active" />
                     <span>Akun Aktif (dapat login ke sistem)</span>
                 </label>
-            </form>
 
-            <DialogFooter
-                class="shrink-0 border-t border-border bg-muted/20 px-5 py-3.5 sm:px-6"
-            >
-                <Button
-                    :disabled="form.processing"
-                    type="button"
-                    variant="outline"
-                    @click="emit('update:open', false)"
-                >
-                    Batal
-                </Button>
-                <Button
-                    :disabled="form.processing"
-                    form="user-account-form"
-                    type="submit"
-                >
-                    {{ isEditing ? 'Simpan Perubahan' : 'Buat Akun Pengguna' }}
-                </Button>
-            </DialogFooter>
+                <DialogFooter class="gap-2 border-t border-border pt-4">
+                    <Button
+                        :disabled="form.processing"
+                        type="button"
+                        variant="outline"
+                        @click="emit('update:open', false)"
+                    >
+                        Batal
+                    </Button>
+                    <Button :disabled="form.processing" type="submit">
+                        {{
+                            isEditing
+                                ? 'Simpan Perubahan'
+                                : 'Buat Akun Pengguna'
+                        }}
+                    </Button>
+                </DialogFooter>
+            </form>
         </DialogContent>
     </Dialog>
 </template>

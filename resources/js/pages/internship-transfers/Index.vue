@@ -449,10 +449,7 @@ function decideTransfer(
                     </DialogDescription>
                 </DialogHeader>
 
-                <form
-                    class="min-w-0 space-y-4"
-                    @submit.prevent="submitDirectTransfer"
-                >
+                <form class="space-y-4" @submit.prevent="submitDirectTransfer">
                     <div>
                         <Label for="dir-assignment">
                             Pilih Mahasiswa / Penempatan *
@@ -575,7 +572,7 @@ function decideTransfer(
                         />
                     </div>
 
-                    <DialogFooter class="border-t border-border pt-4">
+                    <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"

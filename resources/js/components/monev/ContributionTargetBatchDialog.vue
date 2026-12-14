@@ -277,12 +277,8 @@ function submitBatch(): void {
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent
-            class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
-        >
-            <DialogHeader
-                class="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6"
-            >
+        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+            <DialogHeader>
                 <DialogTitle>Tambah Target Kontribusi</DialogTitle>
                 <DialogDescription>
                     Pilih periode evaluasi lalu tambahkan satu atau beberapa
@@ -290,11 +286,7 @@ function submitBatch(): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <form
-                id="contribution-target-batch-form"
-                class="min-w-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-5 py-4 sm:px-6"
-                @submit.prevent="submitBatch"
-            >
+            <form class="space-y-5" @submit.prevent="submitBatch">
                 <div class="space-y-2">
                     <div
                         class="flex flex-wrap items-center justify-between gap-2"
@@ -460,7 +452,7 @@ function submitBatch(): void {
                             </p>
                         </div>
 
-                        <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                        <div class="grid gap-4 sm:grid-cols-2">
                             <div class="space-y-1.5">
                                 <Label :for="`batch-value-${index}`">
                                     Nilai Target Minimum
@@ -547,26 +539,23 @@ function submitBatch(): void {
                         </div>
                     </div>
                 </div>
-            </form>
 
-            <DialogFooter
-                class="shrink-0 border-t border-border bg-muted/20 px-5 py-3.5 sm:px-6"
-            >
-                <Button
-                    type="button"
-                    variant="outline"
-                    @click="emit('update:open', false)"
-                >
-                    Batal
-                </Button>
-                <Button
-                    :disabled="form.processing || form.targets.length === 0"
-                    form="contribution-target-batch-form"
-                    type="submit"
-                >
-                    Simpan {{ form.targets.length }} Target
-                </Button>
-            </DialogFooter>
+                <DialogFooter class="gap-2 pt-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="emit('update:open', false)"
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        :disabled="form.processing || form.targets.length === 0"
+                        type="submit"
+                    >
+                        Simpan {{ form.targets.length }} Target
+                    </Button>
+                </DialogFooter>
+            </form>
         </DialogContent>
     </Dialog>
 </template>

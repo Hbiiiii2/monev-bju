@@ -134,12 +134,8 @@ function submitForm(submitNow: boolean): void {
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent
-            class="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
-        >
-            <DialogHeader
-                class="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6"
-            >
+        <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
                 <DialogTitle>
                     {{
                         isEditing
@@ -153,11 +149,7 @@ function submitForm(submitNow: boolean): void {
                 </DialogDescription>
             </DialogHeader>
 
-            <form
-                id="internship-log-form"
-                class="min-w-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-5 py-4 sm:px-6"
-                @submit.prevent="submitForm(false)"
-            >
+            <form class="space-y-4 py-2" @submit.prevent="submitForm(false)">
                 <div>
                     <Label for="log-assignment">Penempatan Magang *</Label>
                     <Select
@@ -205,9 +197,7 @@ function submitForm(submitNow: boolean): void {
                     </p>
                 </div>
 
-                <div
-                    class="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0"
-                >
+                <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <Label for="log-started-at">Mulai *</Label>
                         <Input
@@ -289,35 +279,32 @@ function submitForm(submitNow: boolean): void {
                         {{ form.errors.evidence_url }}
                     </p>
                 </div>
-            </form>
 
-            <DialogFooter
-                class="shrink-0 border-t border-border bg-muted/20 px-5 py-3.5 sm:px-6"
-            >
-                <Button
-                    :disabled="form.processing"
-                    type="button"
-                    variant="outline"
-                    @click="emit('update:open', false)"
-                >
-                    Batal
-                </Button>
-                <Button
-                    :disabled="form.processing"
-                    form="internship-log-form"
-                    type="submit"
-                    variant="secondary"
-                >
-                    Simpan Draft
-                </Button>
-                <Button
-                    :disabled="form.processing"
-                    type="button"
-                    @click="submitForm(true)"
-                >
-                    Simpan &amp; Ajukan ke PIC
-                </Button>
-            </DialogFooter>
+                <DialogFooter class="gap-2 pt-2">
+                    <Button
+                        :disabled="form.processing"
+                        type="button"
+                        variant="outline"
+                        @click="emit('update:open', false)"
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        :disabled="form.processing"
+                        type="submit"
+                        variant="secondary"
+                    >
+                        Simpan Draft
+                    </Button>
+                    <Button
+                        :disabled="form.processing"
+                        type="button"
+                        @click="submitForm(true)"
+                    >
+                        Simpan &amp; Ajukan ke PIC
+                    </Button>
+                </DialogFooter>
+            </form>
         </DialogContent>
     </Dialog>
 </template>

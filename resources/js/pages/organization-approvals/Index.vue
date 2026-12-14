@@ -426,10 +426,7 @@ function submitDecision(): void {
                     </DialogDescription>
                 </DialogHeader>
 
-                <form
-                    class="min-w-0 space-y-4 py-2"
-                    @submit.prevent="submitDecision"
-                >
+                <form class="space-y-4 py-2" @submit.prevent="submitDecision">
                     <div>
                         <Label for="chair-decision-notes">
                             {{
@@ -454,7 +451,7 @@ function submitDecision(): void {
                         </p>
                     </div>
 
-                    <DialogFooter class="gap-2 border-t border-border pt-4">
+                    <DialogFooter class="gap-2">
                         <Button
                             :disabled="decideForm.processing"
                             type="button"

@@ -195,16 +195,11 @@ function formatBytes(bytes: number): string {
                 @change="handleFilesSelected"
             />
 
-            <div
-                class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-                <p
-                    class="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground"
-                >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs text-muted-foreground">
                     {{ hint }}
                 </p>
                 <Button
-                    class="w-full shrink-0 sm:w-auto"
                     size="sm"
                     type="button"
                     variant="outline"
@@ -228,7 +223,7 @@ function formatBytes(bytes: number): string {
                         v-for="(att, idx) in existing"
                         :key="att.id"
                         :class="[
-                            'group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-md border border-border bg-muted/20 p-2 text-xs transition',
+                            'group relative flex flex-col justify-between overflow-hidden rounded-md border border-border bg-muted/20 p-2 text-xs transition',
                             isMarkedRemoved(att.id)
                                 ? 'opacity-45 ring-1 ring-destructive/50'
                                 : 'hover:border-primary',
@@ -310,7 +305,7 @@ function formatBytes(bytes: number): string {
                     <div
                         v-for="(item, idx) in previews"
                         :key="item.key"
-                        class="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-md border border-primary/30 bg-primary/5 p-2 text-xs transition hover:border-primary"
+                        class="group relative flex flex-col justify-between overflow-hidden rounded-md border border-primary/30 bg-primary/5 p-2 text-xs transition hover:border-primary"
                     >
                         <button
                             class="relative mb-1.5 flex h-20 w-full items-center justify-center overflow-hidden rounded bg-muted focus:outline-none"

@@ -2441,7 +2441,7 @@ function bulkForceDelete() {
             class="flex w-full flex-col gap-0 bg-card p-0 sm:max-w-2xl lg:max-w-3xl"
             side="right"
         >
-            <SheetHeader class="border-b px-4 py-4 pr-12 sm:px-6 sm:py-5">
+            <SheetHeader class="border-b px-6 py-5">
                 <SheetTitle>
                     <template v-if="editingId !== null">
                         Edit {{ singular }}
@@ -2458,7 +2458,7 @@ function bulkForceDelete() {
 
             <form
                 id="resource-form"
-                class="grid flex-1 auto-rows-min grid-cols-1 content-start items-start gap-x-6 gap-y-5 overflow-x-hidden overflow-y-auto p-4 sm:grid-cols-2 sm:p-6"
+                class="grid flex-1 auto-rows-min grid-cols-1 content-start items-start gap-x-6 gap-y-5 overflow-y-auto p-6 sm:grid-cols-2"
                 @submit.prevent="submit"
                 @keydown.capture="onFormKeydown"
             >
@@ -2478,9 +2478,7 @@ function bulkForceDelete() {
                 <slot :editing-id="editingId" :form="form" name="formExtra" />
             </form>
 
-            <SheetFooter
-                class="flex-row flex-wrap justify-end gap-2 border-t bg-muted/20 px-4 py-3.5 sm:px-6 sm:py-4"
-            >
+            <SheetFooter class="flex-row justify-end gap-3 border-t px-6 py-4">
                 <Button
                     type="button"
                     variant="outline"
