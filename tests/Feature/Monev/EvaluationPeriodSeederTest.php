@@ -204,7 +204,7 @@ class EvaluationPeriodSeederTest extends TestCase {
         $this->assertSame(100.0, (float) InternshipEvaluationCriterion::sum('weight'));
         $this->assertSame(2, IntegrationSource::count());
 
-        $this->assertSame(145, Student::count());
+        $this->assertSame(153, Student::count());
         foreach (Student::with('user')->get() as $student) {
             $this->assertSame($bsdCampus->id, $student->campus_id);
             $this->assertSame("{$student->nim}@bsi.ac.id", $student->user->email);

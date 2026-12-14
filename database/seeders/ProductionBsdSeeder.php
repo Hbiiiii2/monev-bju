@@ -90,6 +90,7 @@ class ProductionBsdSeeder extends Seeder {
             }
         });
 
+        $this->call(BsdBju2026RecipientsSeeder::class);
         $this->call(BsdEventsAndPartnersSeeder::class);
         $this->call(BsdInternshipPlacementsSeeder::class);
     }
