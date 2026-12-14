@@ -314,7 +314,10 @@ function setDecision(value: unknown): void {
                             <p class="mt-1 text-xl font-bold tabular-nums">
                                 {{
                                     item.internship_score ??
-                                    'Tidak Ikut / Opsional'
+                                    ((activityHistory?.counts.internships ??
+                                        0) > 0
+                                        ? 'Belum Dinilai'
+                                        : 'Tidak Ikut / Opsional')
                                 }}
                             </p>
                         </div>

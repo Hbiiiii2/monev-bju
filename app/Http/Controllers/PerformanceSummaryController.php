@@ -326,6 +326,8 @@ class PerformanceSummaryController extends ResourceController {
             ];
         }
 
+        $academicPeriodId = $summary->evaluationPeriod?->academic_period_id;
+
         $internships = InternshipAssignment::query()
             ->with([
                 'program.partner',
@@ -334,7 +336,15 @@ class PerformanceSummaryController extends ResourceController {
                 'monthlyEvaluations' => static fn ($q) => $q->orderByDesc('evaluation_month'),
             ])
             ->where('student_id', $summary->student_id)
-            ->where('evaluation_period_id', $summary->evaluation_period_id)
+            ->where(static function (Builder $q) use ($summary, $academicPeriodId): void {
+                $q->where('evaluation_period_id', $summary->evaluation_period_id);
+                if ($academicPeriodId !== null) {
+                    $q->orWhereHas(
+                        'evaluationPeriod',
+                        static fn (Builder $ep): Builder => $ep->where('academic_period_id', $academicPeriodId),
+                    );
+                }
+            })
             ->orderByDesc('starts_at')
             ->get()
             ->map(static fn (InternshipAssignment $assignment): array => [
