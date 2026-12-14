@@ -765,5 +765,6 @@ class DatabaseSeeder extends Seeder {
 
         $this->call(BjuScholarshipSeeder::class);
         $this->call(BsdEventsAndPartnersSeeder::class);
+        $this->call(BsdInternshipPlacementsSeeder::class);
     }
 }

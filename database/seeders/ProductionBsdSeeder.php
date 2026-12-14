@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Enums\InternshipProgramStatus;
 use App\Enums\RecipientStatus;
 use App\Enums\UserRole;
 use App\Models\AcademicPeriod;
-use App\Models\EvaluationPeriod;
-use App\Models\InternshipPartner;
-use App\Models\InternshipProgram;
 use App\Models\ScholarshipRecipient;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -23,6 +19,7 @@ use Illuminate\Support\Facades\Hash;
  * - Kampus BSD & Ciputat (KMP-BSD) + essential operational accounts (Kepala Kampus: mahfud@bsi.ac.id)
  * - All 101 real BJU awardees with their scholarship tiers (no fabricated evaluation summaries or demo logs)
  * - 29 official BSD campus events + 7 official Mitra Magang + 7 Mentor Magang + 7 active internship programs
+ * - 131 BSD internship placements across 6 units (covering 129 unique students, including 44 Angkatan 2026 accounts)
  */
 class ProductionBsdSeeder extends Seeder {
     public function run(): void {
@@ -60,7 +57,7 @@ class ProductionBsdSeeder extends Seeder {
             );
 
             $activeAcademicPeriod = AcademicPeriod::where('is_active', true)->firstOrFail();
-            ['scholarships' => $scholarships, 'evalPeriods' => $evalPeriods] = BjuScholarshipSeeder::seedTiersAndPeriods($activeAcademicPeriod);
+            ['scholarships' => $scholarships] = BjuScholarshipSeeder::seedTiersAndPeriods($activeAcademicPeriod);
 
             foreach (BjuScholarshipSeeder::studentDataset() as $row) {
                 [$nim, $name, $studyProgram, $entryYear, $score] = $row;
@@ -91,15 +88,10 @@ class ProductionBsdSeeder extends Seeder {
                     ],
                 );
             }
-
-            $this->seedDefaultPartnerPrograms($activeAcademicPeriod, $evalPeriods['1.00']);
         });
 
         $this->call(BsdEventsAndPartnersSeeder::class);
-
-        $activeAcademicPeriod = AcademicPeriod::where('is_active', true)->firstOrFail();
-        ['evalPeriods' => $evalPeriods] = BjuScholarshipSeeder::seedTiersAndPeriods($activeAcademicPeriod);
-        $this->seedDefaultPartnerPrograms($activeAcademicPeriod, $evalPeriods['1.00']);
+        $this->call(BsdInternshipPlacementsSeeder::class);
     }
 
     private function upsertStaffAccount(
@@ -139,28 +131,5 @@ class ProductionBsdSeeder extends Seeder {
         ])->save();
 
         return $user;
-    }
-
-    private function seedDefaultPartnerPrograms(AcademicPeriod $academicPeriod, EvaluationPeriod $evaluationPeriod): void {
-        foreach (BsdEventsAndPartnersSeeder::partnerSpecs() as $spec) {
-            $partner = InternshipPartner::where('name', $spec['name'])->first();
-            if (!$partner instanceof InternshipPartner) {
-                continue;
-            }
-
-            InternshipProgram::updateOrCreate(
-                [
-                    'internship_partner_id' => $partner->id,
-                    'name' => "Program Magang / Empowering {$partner->name} — $academicPeriod->name",
-                ],
-                [
-                    'evaluation_period_id' => $evaluationPeriod->id,
-                    'starts_at' => $academicPeriod->starts_at->toDateString(),
-                    'ends_at' => $academicPeriod->ends_at->toDateString(),
-                    'status' => InternshipProgramStatus::Active,
-                    'description' => "Penempatan Magang / Empowering unit {$partner->name} UBSI Kampus BSD.",
-                ],
-            );
-        }
     }
 }

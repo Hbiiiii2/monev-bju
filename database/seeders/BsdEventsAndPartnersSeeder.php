@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Enums\CampusEventType;
+use App\Enums\InternshipProgramStatus;
 use App\Enums\UserRole;
+use App\Models\AcademicPeriod;
 use App\Models\Campus;
 use App\Models\CampusEvent;
+use App\Models\EvaluationPeriod;
 use App\Models\InternshipPartner;
+use App\Models\InternshipProgram;
 use App\Models\User;
 use App\Support\DateTimeFormat;
 use Illuminate\Database\Seeder;
@@ -328,6 +332,43 @@ class BsdEventsAndPartnersSeeder extends Seeder {
                 'account_name' => 'Mahmudsafudin M.Kom — MARKOM',
             ],
         ];
+    }
+
+    /**
+     * Upserts the 7 canonical Semester active InternshipProgram records (one per official BSD partner)
+     * and returns them keyed by partner name.
+     *
+     * @return array<string, InternshipProgram>
+     */
+    public static function seedDefaultPartnerPrograms(
+        AcademicPeriod $academicPeriod,
+        EvaluationPeriod $evaluationPeriod,
+    ): array {
+        /** @var array<string, InternshipProgram> $programs */
+        $programs = [];
+
+        foreach (self::partnerSpecs() as $spec) {
+            $partner = InternshipPartner::where('name', $spec['name'])->first();
+            if (!$partner instanceof InternshipPartner) {
+                continue;
+            }
+
+            $programs[$partner->name] = InternshipProgram::updateOrCreate(
+                [
+                    'internship_partner_id' => $partner->id,
+                    'name' => "Program Magang / Empowering {$partner->name} — $academicPeriod->name",
+                ],
+                [
+                    'evaluation_period_id' => $evaluationPeriod->id,
+                    'starts_at' => $academicPeriod->starts_at->toDateString(),
+                    'ends_at' => $academicPeriod->ends_at->toDateString(),
+                    'status' => InternshipProgramStatus::Active,
+                    'description' => "Penempatan Magang / Empowering unit {$partner->name} UBSI Kampus BSD.",
+                ],
+            );
+        }
+
+        return $programs;
     }
 
     public function run(): void {

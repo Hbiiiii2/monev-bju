@@ -13,6 +13,8 @@ use App\Models\ContributionActivity;
 use App\Models\ContributionCategory;
 use App\Models\EvaluationPeriod;
 use App\Models\IntegrationSource;
+use App\Models\InternshipAssignment;
+use App\Models\InternshipAssignmentMember;
 use App\Models\InternshipEvaluationCriterion;
 use App\Models\InternshipLog;
 use App\Models\InternshipPartner;
@@ -23,10 +25,13 @@ use App\Models\Student;
 use App\Models\User;
 use Database\Seeders\BjuScholarshipSeeder;
 use Database\Seeders\BsdEventsAndPartnersSeeder;
+use Database\Seeders\BsdInternshipPlacementsSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\ProductionBsdSeeder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class EvaluationPeriodSeederTest extends TestCase {
@@ -199,7 +204,7 @@ class EvaluationPeriodSeederTest extends TestCase {
         $this->assertSame(100.0, (float) InternshipEvaluationCriterion::sum('weight'));
         $this->assertSame(2, IntegrationSource::count());
 
-        $this->assertSame(101, Student::count());
+        $this->assertSame(145, Student::count());
         foreach (Student::with('user')->get() as $student) {
             $this->assertSame($bsdCampus->id, $student->campus_id);
             $this->assertSame("{$student->nim}@bsi.ac.id", $student->user->email);
@@ -209,9 +214,88 @@ class EvaluationPeriodSeederTest extends TestCase {
         $this->assertSame(7, InternshipPartner::count());
         $this->assertSame(7, InternshipProgram::count());
         $this->assertSame(7, User::where('role', UserRole::InternshipPic)->count());
+        $this->assertSame(131, InternshipAssignment::count());
+        $this->assertSame(131, InternshipAssignmentMember::where('is_active', true)->count());
 
         $this->assertSame(0, PerformanceSummary::count());
         $this->assertSame(0, ContributionActivity::count());
         $this->assertSame(0, InternshipLog::count());
+    }
+
+    public function test_bsd_internship_placements_seeder_is_idempotent_and_enables_logbook_submission(): void {
+        $this->seed(BjuScholarshipSeeder::class);
+        $this->seed(BsdInternshipPlacementsSeeder::class);
+        $this->seed(BsdInternshipPlacementsSeeder::class);
+
+        $this->assertSame(131, InternshipAssignment::count());
+        $this->assertSame(131, InternshipAssignmentMember::where('is_active', true)->count());
+
+        $expectedPerUnit = [
+            'TANGERANG HITZ' => 25,
+            'BSD HITZ' => 24,
+            'DCC' => 11,
+            'NON AKADEMIK' => 9,
+            'KIAN EO' => 44,
+            'MARKOM' => 18,
+        ];
+
+        foreach ($expectedPerUnit as $partnerName => $expectedCount) {
+            $actualCount = InternshipAssignment::query()
+                ->whereHas('program.partner', static fn (Builder $q): Builder => $q->where('name', $partnerName))
+                ->count();
+            $this->assertSame($expectedCount, $actualCount, "Unexpected assignment count for unit $partnerName");
+        }
+
+        foreach (['15240521', '44241697'] as $dualNim) {
+            $dualStudent = Student::where('nim', $dualNim)->firstOrFail();
+            $partnerNames = InternshipAssignment::query()
+                ->with('program.partner')
+                ->where('student_id', $dualStudent->id)
+                ->get()
+                ->map(static fn (InternshipAssignment $a): string => $a->program?->partner?->name ?? '')
+                ->sort()
+                ->values()
+                ->all();
+
+            $this->assertSame(['KIAN EO', 'TANGERANG HITZ'], $partnerNames);
+        }
+
+        $this->assertTrue(Student::where('nim', '64250244')->exists());
+        $this->assertFalse(Student::where('nim', '64240244')->exists());
+
+        // Verify both a new Angkatan 2026 student and an existing BJU student can view & submit logbooks
+        foreach ([
+            ['nim' => '44260223', 'title' => 'Liputan Lapangan Tangerang Hitz'],
+            ['nim' => '15240105', 'title' => 'Produksi Konten Berita Kampus'],
+        ] as $case) {
+            $student = Student::with('user')->where('nim', $case['nim'])->firstOrFail();
+            $studentUser = $student->user;
+
+            $this->actingAs($studentUser)
+                ->get(route('internship-logs.index'))
+                ->assertOk()
+                ->assertInertia(static fn (AssertableInertia $page): AssertableInertia => $page
+                    ->where('isStudent', true)
+                    ->where('canCreate', true)
+                    ->has('assignmentOptions', 1));
+
+            $assignment = InternshipAssignment::where('student_id', $student->id)->firstOrFail();
+
+            $this->actingAs($studentUser)
+                ->post(route('internship-logs.store'), [
+                    'internship_assignment_id' => $assignment->id,
+                    'started_at' => '2026-10-15T09:00',
+                    'ended_at' => '2026-10-15T12:00',
+                    'title' => $case['title'],
+                    'work_description' => 'Dokumentasi aktivitas harian magang.',
+                    'submit_now' => true,
+                ])
+                ->assertRedirect();
+
+            $this->assertDatabaseHas('internship_logs', [
+                'internship_assignment_id' => $assignment->id,
+                'title' => $case['title'],
+            ]);
+        }
     }
 }
