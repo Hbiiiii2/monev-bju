@@ -510,6 +510,7 @@ class ContributionActivityController extends ResourceController {
             'portfolio_events.*.removed_attachment_ids' => ['nullable', 'array'],
             'portfolio_events.*.removed_attachment_ids.*' => ['integer'],
             'submit_now' => ['boolean'],
+            'auto_draft' => ['boolean'],
         ];
     }
 
@@ -527,16 +528,19 @@ class ContributionActivityController extends ResourceController {
 
         $category = ContributionCategory::findOrFail((int) $validated['contribution_category_id']);
         $formType = $category->effectiveFormType();
-        $normalized = $this->validateFormTypePayload($category, $formType, $validated, $actor);
+        $submitNow = (bool) ($validated['submit_now'] ?? false);
+        $isAutoDraft = !$submitNow && (bool) ($validated['auto_draft'] ?? false);
+        $normalized = $this->validateFormTypePayload($category, $formType, $validated, $actor, $isAutoDraft);
 
         $data = $this->mutateData($normalized);
-        unset($data['evidence_file_path']);
+        unset($data['evidence_file_path'], $data['auto_draft']);
 
         $fingerprint = $this->buildClaimFingerprint($formType, $data);
-        $this->assertNoDuplicateClaim($student->id, (int) $data['evaluation_period_id'], $formType, $fingerprint, $data['evidence_url'] ?? null, null);
+        if (!$isAutoDraft) {
+            $this->assertNoDuplicateClaim($student->id, (int) $data['evaluation_period_id'], $formType, $fingerprint, $data['evidence_url'] ?? null, null);
+        }
         $data['claim_fingerprint'] = $fingerprint;
 
-        $submitNow = (bool) ($validated['submit_now'] ?? false);
         $data['student_id'] = $student->id;
         $data['status'] = $submitNow ? ApprovalStatus::Submitted : ApprovalStatus::Draft;
         $data['submitted_at'] = $submitNow ? now() : null;
@@ -582,7 +586,8 @@ class ContributionActivityController extends ResourceController {
         }
 
         NavigationCountsService::forgetForUser($actor->id);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Laporan kontribusi disimpan.']);
+        $toastMessage = $isAutoDraft ? 'Disimpan otomatis sebagai draft.' : 'Laporan kontribusi disimpan.';
+        Inertia::flash('toast', ['type' => 'success', 'message' => $toastMessage]);
 
         return back();
     }
@@ -597,9 +602,9 @@ class ContributionActivityController extends ResourceController {
         /** @var ContributionActivity $activity */
         $activity = $this->baseQuery()->with('evaluationPeriod')->findOrFail($id);
 
-        if (!in_array($activity->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired], true)) {
+        if (!in_array($activity->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired, ApprovalStatus::Submitted], true)) {
             throw ValidationException::withMessages([
-                'status' => 'Hanya laporan berstatus Draft atau Perlu Revisi yang dapat diubah.',
+                'status' => 'Hanya laporan berstatus Draft, Perlu Revisi, atau Menunggu Review yang dapat diubah.',
             ]);
         }
 
@@ -612,27 +617,33 @@ class ContributionActivityController extends ResourceController {
         );
         $category = ContributionCategory::findOrFail((int) $validated['contribution_category_id']);
         $formType = $category->effectiveFormType();
-        $normalized = $this->validateFormTypePayload($category, $formType, $validated, $actor);
+        $submitNow = (bool) ($validated['submit_now'] ?? false);
+        $isAutoDraft = !$submitNow && (bool) ($validated['auto_draft'] ?? false);
+        $normalized = $this->validateFormTypePayload($category, $formType, $validated, $actor, $isAutoDraft);
 
         $data = $this->mutateData($normalized, (int) $id);
-        unset($data['evidence_file_path']);
+        unset($data['evidence_file_path'], $data['auto_draft']);
 
         $fingerprint = $this->buildClaimFingerprint($formType, $data);
-        $this->assertNoDuplicateClaim(
-            $activity->student_id,
-            (int) $data['evaluation_period_id'],
-            $formType,
-            $fingerprint,
-            $data['evidence_url'] ?? null,
-            $activity->id,
-        );
+        if (!$isAutoDraft) {
+            $this->assertNoDuplicateClaim(
+                $activity->student_id,
+                (int) $data['evaluation_period_id'],
+                $formType,
+                $fingerprint,
+                $data['evidence_url'] ?? null,
+                $activity->id,
+            );
+        }
         $data['claim_fingerprint'] = $fingerprint;
 
         $previousStatus = $activity->status;
-        $submitNow = (bool) ($validated['submit_now'] ?? false);
         if ($submitNow) {
             $data['status'] = ApprovalStatus::Submitted;
-            $data['submitted_at'] = now();
+            $data['submitted_at'] = $activity->submitted_at ?? now();
+        } elseif ($previousStatus === ApprovalStatus::Submitted) {
+            $data['status'] = ApprovalStatus::Draft;
+            $data['submitted_at'] = null;
         }
 
         $uploadedAttachments = $this->extractUploadedFiles($request->file('attachments'));
@@ -674,7 +685,7 @@ class ContributionActivityController extends ResourceController {
                 $oldEvent->delete();
             }
 
-            if ($submitNow) {
+            if ($submitNow && $previousStatus !== ApprovalStatus::Submitted) {
                 $activity->reviews()->create([
                     'reviewer_id' => $actor->id,
                     'from_status' => $previousStatus,
@@ -684,12 +695,13 @@ class ContributionActivityController extends ResourceController {
             }
         });
 
-        if ($submitNow) {
+        if ($submitNow && $previousStatus !== ApprovalStatus::Submitted) {
             $this->notifySubmission($activity, $actor);
         }
 
         NavigationCountsService::forgetForUser($actor->id);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Laporan kontribusi diperbarui.']);
+        $toastMessage = $isAutoDraft ? 'Disimpan otomatis sebagai draft.' : 'Laporan kontribusi diperbarui.';
+        Inertia::flash('toast', ['type' => 'success', 'message' => $toastMessage]);
 
         return back();
     }
@@ -703,9 +715,9 @@ class ContributionActivityController extends ResourceController {
         /** @var ContributionActivity $activity */
         $activity = $this->baseQuery()->with(['evaluationPeriod', 'attachments', 'portfolioEvents.attachments'])->findOrFail($id);
 
-        if (!in_array($activity->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired], true)) {
+        if (!in_array($activity->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired, ApprovalStatus::Submitted], true)) {
             throw ValidationException::withMessages([
-                'status' => 'Laporan yang sudah dikirim atau disetujui tidak dapat dihapus.',
+                'status' => 'Laporan yang sudah disetujui atau ditolak tidak dapat dihapus.',
             ]);
         }
 
@@ -743,9 +755,9 @@ class ContributionActivityController extends ResourceController {
 
         foreach ($activities as $activity) {
             /** @var ContributionActivity $activity */
-            if (!in_array($activity->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired], true)) {
+            if (!in_array($activity->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired, ApprovalStatus::Submitted], true)) {
                 throw ValidationException::withMessages([
-                    'status' => 'Laporan yang sudah dikirim atau disetujui tidak dapat dihapus.',
+                    'status' => 'Laporan yang sudah disetujui atau ditolak tidak dapat dihapus.',
                 ]);
             }
 
@@ -913,6 +925,7 @@ class ContributionActivityController extends ResourceController {
         ContributionFormType $formType,
         array $validated,
         User $actor,
+        bool $isAutoDraft = false,
     ): array {
         $errors = [];
 
@@ -958,7 +971,11 @@ class ContributionActivityController extends ResourceController {
         $startedAtRaw = $validated['started_at'] ?? null;
         $activityDateRaw = $validated['activity_date'] ?? null;
         if ($startedAtRaw === null && $activityDateRaw === null) {
-            $errors['started_at'] = 'Tanggal atau waktu kegiatan wajib diisi.';
+            if ($isAutoDraft) {
+                $validated['activity_date'] = now()->toDateString();
+            } else {
+                $errors['started_at'] = 'Tanggal atau waktu kegiatan wajib diisi.';
+            }
         } else {
             if ($startedAtRaw !== null) {
                 $startedAt = Carbon::parse((string) $startedAtRaw);
@@ -970,57 +987,70 @@ class ContributionActivityController extends ResourceController {
         }
 
         if ($formType === ContributionFormType::ParticipantDelegate) {
-            if (trim((string) ($validated['title'] ?? '')) === '') {
-                $errors['title'] = 'Nama kegiatan wajib diisi.';
-            }
-            if (trim((string) ($validated['location'] ?? '')) === '') {
-                $errors['location'] = 'Lokasi kegiatan wajib diisi.';
-            }
-            if (trim((string) ($validated['output_result'] ?? '')) === '') {
-                $errors['output_result'] = 'Output kegiatan wajib diisi.';
+            if (!$isAutoDraft) {
+                if (trim((string) ($validated['title'] ?? '')) === '') {
+                    $errors['title'] = 'Nama kegiatan wajib diisi.';
+                }
+                if (trim((string) ($validated['location'] ?? '')) === '') {
+                    $errors['location'] = 'Lokasi kegiatan wajib diisi.';
+                }
+                if (trim((string) ($validated['output_result'] ?? '')) === '') {
+                    $errors['output_result'] = 'Output kegiatan wajib diisi.';
+                }
             }
         } elseif ($formType === ContributionFormType::Committee) {
-            if (trim((string) ($validated['title'] ?? '')) === '') {
-                $errors['title'] = 'Nama acara wajib diisi.';
-            }
-            if (trim((string) ($validated['location'] ?? '')) === '') {
-                $errors['location'] = 'Lokasi acara wajib diisi.';
-            }
-            if (trim((string) ($validated['description'] ?? '')) === '') {
-                $errors['description'] = 'Deskripsi acara wajib diisi.';
-            }
-            if (trim((string) ($validated['jobdesk'] ?? '')) === '') {
-                $errors['jobdesk'] = 'Jobdesk acara wajib diisi.';
+            if (!$isAutoDraft) {
+                if (trim((string) ($validated['title'] ?? '')) === '') {
+                    $errors['title'] = 'Nama acara wajib diisi.';
+                }
+                if (trim((string) ($validated['location'] ?? '')) === '') {
+                    $errors['location'] = 'Lokasi acara wajib diisi.';
+                }
+                if (trim((string) ($validated['description'] ?? '')) === '') {
+                    $errors['description'] = 'Deskripsi acara wajib diisi.';
+                }
+                if (trim((string) ($validated['jobdesk'] ?? '')) === '') {
+                    $errors['jobdesk'] = 'Jobdesk acara wajib diisi.';
+                }
             }
         } elseif ($formType === ContributionFormType::Achievement) {
-            if (trim((string) ($validated['title'] ?? '')) === '') {
-                $errors['title'] = 'Nama perlombaan wajib diisi.';
-            }
-            if (trim((string) ($validated['description'] ?? '')) === '') {
-                $errors['description'] = 'Deskripsi perlombaan wajib diisi.';
-            }
-            if (
-                ($validated['achievement_level_id'] ?? null) === null
-                || (
-                    ($validated['achievement_type_id'] ?? null) === null
-                    && trim((string) ($validated['competition_rank'] ?? '')) === ''
-                )
-            ) {
-                $errors['achievement_level_id'] = 'Tingkat perlombaan dan capaian juara wajib diisi untuk kategori Prestasi.';
+            if (!$isAutoDraft) {
+                if (trim((string) ($validated['title'] ?? '')) === '') {
+                    $errors['title'] = 'Nama perlombaan wajib diisi.';
+                }
+                if (trim((string) ($validated['description'] ?? '')) === '') {
+                    $errors['description'] = 'Deskripsi perlombaan wajib diisi.';
+                }
+                if (
+                    ($validated['achievement_level_id'] ?? null) === null
+                    || (
+                        ($validated['achievement_type_id'] ?? null) === null
+                        && trim((string) ($validated['competition_rank'] ?? '')) === ''
+                    )
+                ) {
+                    $errors['achievement_level_id'] = 'Tingkat perlombaan dan capaian juara wajib diisi untuk kategori Prestasi.';
+                }
             }
         } elseif ($formType === ContributionFormType::DigitalContent) {
-            if (trim((string) ($validated['title'] ?? '')) === '') {
+            if (!$isAutoDraft && trim((string) ($validated['title'] ?? '')) === '') {
                 $errors['title'] = 'Nama konten wajib diisi.';
             }
             $platform = trim((string) ($validated['platform'] ?? ''));
-            if ($platform === '' || !in_array($platform, SocialMediaPlatform::values(), true)) {
+            if ($platform === '') {
+                if (!$isAutoDraft) {
+                    $errors['platform'] = 'Pilih platform media sosial yang valid.';
+                }
+                $validated['platform'] = null;
+            } elseif (!in_array($platform, SocialMediaPlatform::values(), true)) {
                 $errors['platform'] = 'Pilih platform media sosial yang valid.';
+                $validated['platform'] = $platform;
+            } else {
+                $validated['platform'] = $platform;
             }
-            $validated['platform'] = $platform;
-            if (trim((string) ($validated['evidence_url'] ?? '')) === '') {
+            if (!$isAutoDraft && trim((string) ($validated['evidence_url'] ?? '')) === '') {
                 $errors['evidence_url'] = 'Link publish wajib diisi untuk Konten Digital.';
             }
-            if (trim((string) ($validated['description'] ?? '')) === '') {
+            if (trim((string) ($validated['description'] ?? '')) === '' && ($platform !== '' || trim((string) ($validated['title'] ?? '')) !== '')) {
                 $platformLabel = $platform !== '' ? $platform : 'Platform Digital';
                 $title = trim((string) ($validated['title'] ?? 'Konten'));
                 $validated['description'] = "Konten $platformLabel: $title";
@@ -1030,14 +1060,16 @@ class ContributionActivityController extends ResourceController {
             $decreeNumber = trim((string) ($validated['decree_number'] ?? ''));
             $role = trim((string) ($validated['role_in_activity'] ?? ''));
 
-            if ($organizer === '') {
-                $errors['organizer'] = 'Nama organisasi wajib diisi.';
-            }
-            if ($decreeNumber === '') {
-                $errors['decree_number'] = 'Nomor SK wajib diisi.';
-            }
-            if ($role === '') {
-                $errors['role_in_activity'] = 'Jabatan wajib diisi.';
+            if (!$isAutoDraft) {
+                if ($organizer === '') {
+                    $errors['organizer'] = 'Nama organisasi wajib diisi.';
+                }
+                if ($decreeNumber === '') {
+                    $errors['decree_number'] = 'Nomor SK wajib diisi.';
+                }
+                if ($role === '') {
+                    $errors['role_in_activity'] = 'Jabatan wajib diisi.';
+                }
             }
             if (($validated['membership_ended_at'] ?? null) !== null && isset($validated['activity_date'])) {
                 if (Carbon::parse((string) $validated['membership_ended_at'])->lt(Carbon::parse((string) $validated['activity_date']))) {
@@ -1045,8 +1077,8 @@ class ContributionActivityController extends ResourceController {
                 }
             }
 
-            $validated['organizer'] = $organizer;
-            $validated['decree_number'] = $decreeNumber;
+            $validated['organizer'] = $organizer !== '' ? $organizer : null;
+            $validated['decree_number'] = $decreeNumber !== '' ? $decreeNumber : null;
             $validated['organization_id'] = null;
             $validated['organization_chair_user_id'] = null;
             $validated['jobdesk'] = null;
@@ -1056,8 +1088,12 @@ class ContributionActivityController extends ResourceController {
             }
         }
 
-        if ($category->is_achievement && $formType !== ContributionFormType::Achievement && ($validated['achievement_level_id'] ?? null) === null) {
+        if (!$isAutoDraft && $category->is_achievement && $formType !== ContributionFormType::Achievement && ($validated['achievement_level_id'] ?? null) === null) {
             $errors['achievement_level_id'] = 'Tingkat prestasi wajib diisi.';
+        }
+
+        if ($isAutoDraft && trim((string) ($validated['title'] ?? '')) === '') {
+            $validated['title'] = 'Draft Kontribusi';
         }
 
         if ($errors !== []) {

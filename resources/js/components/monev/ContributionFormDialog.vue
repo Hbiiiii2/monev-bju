@@ -112,6 +112,7 @@ const form = useForm({
     attachments: [] as File[],
     removed_attachment_ids: [] as number[],
     submit_now: false,
+    auto_draft: false,
 });
 
 const selectedCategory = computed<ContributionCategoryOption | undefined>(() =>
@@ -217,6 +218,7 @@ watch(
             form.attachments = [];
             form.removed_attachment_ids = [];
             form.submit_now = false;
+            form.auto_draft = false;
             existingAttachments.value = Array.isArray(row.attachments)
                 ? (row.attachments as EvidenceAttachmentItem[])
                 : [];
@@ -251,8 +253,11 @@ watch(
             form.attachments = [];
             form.removed_attachment_ids = [];
             form.submit_now = false;
+            form.auto_draft = false;
             existingAttachments.value = [];
         }
+
+        form.defaults();
     },
 );
 
@@ -302,12 +307,71 @@ function setSelectField(
     form[field] = String(value ?? '');
 }
 
-function submitForm(submitNow: boolean): void {
+function hasAutoDraftableContent(): boolean {
+    if (props.editingRow !== null) {
+        return (
+            form.isDirty ||
+            form.attachments.length > 0 ||
+            form.removed_attachment_ids.length > 0
+        );
+    }
+
+    if (!form.evaluation_period_id || !form.contribution_category_id) {
+        return false;
+    }
+
+    return (
+        [
+            form.campus_event_id,
+            form.title,
+            form.description,
+            form.output_result,
+            form.platform,
+            form.competition_rank,
+            form.activity_date,
+            form.started_at,
+            form.ended_at,
+            form.membership_ended_at,
+            form.role_in_activity,
+            form.jobdesk,
+            form.organizer,
+            form.decree_number,
+            form.location,
+            form.evidence_url,
+            form.achievement_level_id,
+            form.achievement_type_id,
+            form.field_of_achievement,
+        ].some((val) => val.trim() !== '') || form.attachments.length > 0
+    );
+}
+
+function handleOpenChange(nextOpen: boolean): void {
+    if (nextOpen) {
+        emit('update:open', true);
+
+        return;
+    }
+
+    if (form.processing) {
+        return;
+    }
+
+    if (hasAutoDraftableContent()) {
+        submitForm(false, true);
+
+        return;
+    }
+
+    emit('update:open', false);
+}
+
+function submitForm(submitNow: boolean, autoDraft = false): void {
     if (submitNow && formElement.value && !formElement.value.reportValidity()) {
         return;
     }
 
     form.submit_now = submitNow;
+    form.auto_draft = !submitNow && autoDraft;
 
     const targetUrl =
         props.editingRow !== null
@@ -388,6 +452,7 @@ function submitForm(submitNow: boolean): void {
             attachments: data.attachments,
             removed_attachment_ids: data.removed_attachment_ids,
             submit_now: data.submit_now,
+            auto_draft: data.auto_draft,
         };
 
         return props.editingRow !== null
@@ -400,6 +465,12 @@ function submitForm(submitNow: boolean): void {
             emit('update:open', false);
         },
         onError: (errors) => {
+            if (autoDraft) {
+                emit('update:open', false);
+
+                return;
+            }
+
             notifyFormValidationErrors(errors);
         },
     });
@@ -407,7 +478,7 @@ function submitForm(submitNow: boolean): void {
 </script>
 
 <template>
-    <Dialog :open="open" @update:open="emit('update:open', $event)">
+    <Dialog :open="open" @update:open="handleOpenChange">
         <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
             <DialogHeader>
                 <DialogTitle>
@@ -1115,7 +1186,7 @@ function submitForm(submitNow: boolean): void {
                         :disabled="form.processing"
                         type="button"
                         variant="outline"
-                        @click="emit('update:open', false)"
+                        @click="handleOpenChange(false)"
                     >
                         Batal
                     </Button>

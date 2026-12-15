@@ -526,11 +526,11 @@ class SubmissionDeadlineEnforcementTest extends TestCase {
             'form_type' => ContributionFormType::ParticipantDelegate,
         ]);
 
-        $submittedOwn = ContributionActivity::factory()->create([
+        $approvedOwn = ContributionActivity::factory()->create([
             'student_id' => $studentA->id,
             'evaluation_period_id' => $openPeriod->id,
             'contribution_category_id' => $pdCat->id,
-            'status' => ApprovalStatus::Submitted,
+            'status' => ApprovalStatus::Approved,
         ]);
         $expiredDraftOwn = ContributionActivity::factory()->create([
             'student_id' => $studentA->id,
@@ -545,9 +545,9 @@ class SubmissionDeadlineEnforcementTest extends TestCase {
             'status' => ApprovalStatus::Draft,
         ]);
 
-        // Bulk destroy on Submitted fails status check
+        // Bulk destroy on Approved fails status check
         $this->actingAs($studentAUser)
-            ->post(route('contributions.bulk-destroy'), ['ids' => [$submittedOwn->id]])
+            ->post(route('contributions.bulk-destroy'), ['ids' => [$approvedOwn->id]])
             ->assertSessionHasErrors('status');
 
         // Bulk destroy past deadline fails deadline check
@@ -583,9 +583,9 @@ class SubmissionDeadlineEnforcementTest extends TestCase {
             'status' => InternshipAssignmentStatus::Active,
         ]);
 
-        $submittedLog = InternshipLog::factory()->create([
+        $approvedLog = InternshipLog::factory()->create([
             'internship_assignment_id' => $openAssignment->id,
-            'status' => ApprovalStatus::Submitted,
+            'status' => ApprovalStatus::Approved,
         ]);
         $expiredDraftLog = InternshipLog::factory()->create([
             'internship_assignment_id' => $expiredAssignment->id,
@@ -597,7 +597,7 @@ class SubmissionDeadlineEnforcementTest extends TestCase {
         ]);
 
         $this->actingAs($studentAUser)
-            ->post(route('internship-logs.bulk-destroy'), ['ids' => [$submittedLog->id]])
+            ->post(route('internship-logs.bulk-destroy'), ['ids' => [$approvedLog->id]])
             ->assertSessionHasErrors('status');
 
         $this->actingAs($studentAUser)

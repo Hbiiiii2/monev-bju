@@ -339,7 +339,8 @@ function submitTransferRequest(): void {
                         isStudent &&
                         Boolean(row.can_edit_row) &&
                         (row.status === 'draft' ||
-                            row.status === 'revision_required')
+                            row.status === 'revision_required' ||
+                            row.status === 'submitted')
                     "
                 >
                     <AppTooltip text="Ubah Logbook">
@@ -353,7 +354,13 @@ function submitTransferRequest(): void {
                             <Pencil class="size-4" />
                         </Button>
                     </AppTooltip>
-                    <AppTooltip text="Kirim ke Pembimbing">
+                    <AppTooltip
+                        v-if="
+                            row.status === 'draft' ||
+                            row.status === 'revision_required'
+                        "
+                        text="Kirim ke Pembimbing"
+                    >
                         <Button
                             aria-label="Kirim ke Pembimbing"
                             size="icon-sm"

@@ -294,13 +294,20 @@ class InternshipLogController extends ResourceController {
     }
 
     protected function rules(?int $id = null): array {
+        return $this->validationRules();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validationRules(bool $isAutoDraft = false): array {
         return [
             'internship_assignment_id' => ['required', 'integer', 'exists:internship_assignments,id'],
             'activity_date' => ['nullable', 'date'],
-            'started_at' => ['required_without:activity_date', 'nullable', 'date'],
-            'ended_at' => ['required_without:activity_date', 'nullable', 'date', 'after_or_equal:started_at'],
-            'title' => ['required', 'string', 'max:200'],
-            'work_description' => ['required', 'string', 'max:3000'],
+            'started_at' => $isAutoDraft ? ['nullable', 'date'] : ['required_without:activity_date', 'nullable', 'date'],
+            'ended_at' => $isAutoDraft ? ['nullable', 'date', 'after_or_equal:started_at'] : ['required_without:activity_date', 'nullable', 'date', 'after_or_equal:started_at'],
+            'title' => $isAutoDraft ? ['nullable', 'string', 'max:200'] : ['required', 'string', 'max:200'],
+            'work_description' => $isAutoDraft ? ['nullable', 'string', 'max:3000'] : ['required', 'string', 'max:3000'],
             'evidence_url' => ['nullable', 'url', 'max:500'],
             'evidence_file_path' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
             'attachments' => ['nullable', 'array', 'max:10'],
@@ -308,6 +315,7 @@ class InternshipLogController extends ResourceController {
             'removed_attachment_ids' => ['nullable', 'array'],
             'removed_attachment_ids.*' => ['integer'],
             'submit_now' => ['boolean'],
+            'auto_draft' => ['boolean'],
         ];
     }
 
@@ -317,7 +325,8 @@ class InternshipLogController extends ResourceController {
         abort_unless($actor->isStudent(), 403);
 
         $student = Student::query()->where('user_id', $actor->id)->firstOrFail();
-        $validated = $request->validate($this->rules());
+        $isAutoDraft = !$request->boolean('submit_now') && $request->boolean('auto_draft');
+        $validated = $request->validate($this->validationRules($isAutoDraft));
 
         $assignment = InternshipAssignment::query()
             ->with(['evaluationPeriod', 'student'])
@@ -328,9 +337,16 @@ class InternshipLogController extends ResourceController {
         abort_unless($assignment instanceof InternshipAssignment, 403, 'Penempatan magang bukan milik Anda.');
         InternshipAssignment::assertAcceptsSubmissions($assignment);
 
-        $normalized = $this->normalizeSchedulePayload($validated);
+        $normalized = $this->normalizeSchedulePayload($validated, $isAutoDraft);
         $data = $this->mutateData($normalized);
-        unset($data['evidence_file_path']);
+        unset($data['evidence_file_path'], $data['auto_draft']);
+
+        if ($isAutoDraft) {
+            if (trim((string) ($data['title'] ?? '')) === '') {
+                $data['title'] = 'Draft Logbook';
+            }
+            $data['work_description'] = (string) ($data['work_description'] ?? '');
+        }
 
         $submitNow = (bool) ($validated['submit_now'] ?? false);
         $data['status'] = $submitNow ? ApprovalStatus::Submitted : ApprovalStatus::Draft;
@@ -367,7 +383,8 @@ class InternshipLogController extends ResourceController {
         }
 
         NavigationCountsService::forgetForUser($actor->id);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Logbook magang disimpan.']);
+        $toastMessage = $isAutoDraft ? 'Disimpan otomatis sebagai draft.' : 'Logbook magang disimpan.';
+        Inertia::flash('toast', ['type' => 'success', 'message' => $toastMessage]);
 
         return back();
     }
@@ -380,15 +397,16 @@ class InternshipLogController extends ResourceController {
         /** @var InternshipLog $log */
         $log = $this->baseQuery()->with(['assignment.evaluationPeriod', 'assignment.student'])->findOrFail($id);
 
-        if (!in_array($log->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired], true)) {
+        if (!in_array($log->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired, ApprovalStatus::Submitted], true)) {
             throw ValidationException::withMessages([
-                'status' => 'Hanya logbook berstatus Draft atau Perlu Revisi yang dapat diubah.',
+                'status' => 'Hanya logbook berstatus Draft, Perlu Revisi, atau Menunggu Review yang dapat diubah.',
             ]);
         }
 
         InternshipAssignment::assertAcceptsSubmissions($log->assignment);
 
-        $validated = $request->validate($this->rules((int) $id));
+        $isAutoDraft = !$request->boolean('submit_now') && $request->boolean('auto_draft');
+        $validated = $request->validate($this->validationRules($isAutoDraft));
         $student = Student::query()->where('user_id', $actor->id)->firstOrFail();
         $assignment = InternshipAssignment::query()
             ->with(['evaluationPeriod', 'student'])
@@ -399,15 +417,25 @@ class InternshipLogController extends ResourceController {
         abort_unless($assignment instanceof InternshipAssignment, 403, 'Penempatan magang bukan milik Anda.');
         InternshipAssignment::assertAcceptsSubmissions($assignment);
 
-        $normalized = $this->normalizeSchedulePayload($validated);
+        $normalized = $this->normalizeSchedulePayload($validated, $isAutoDraft);
         $data = $this->mutateData($normalized, (int) $id);
-        unset($data['evidence_file_path']);
+        unset($data['evidence_file_path'], $data['auto_draft']);
+
+        if ($isAutoDraft) {
+            if (trim((string) ($data['title'] ?? '')) === '') {
+                $data['title'] = 'Draft Logbook';
+            }
+            $data['work_description'] = (string) ($data['work_description'] ?? '');
+        }
 
         $previousStatus = $log->status;
         $submitNow = (bool) ($validated['submit_now'] ?? false);
         if ($submitNow) {
             $data['status'] = ApprovalStatus::Submitted;
-            $data['submitted_at'] = now();
+            $data['submitted_at'] = $log->submitted_at ?? now();
+        } elseif ($previousStatus === ApprovalStatus::Submitted) {
+            $data['status'] = ApprovalStatus::Draft;
+            $data['submitted_at'] = null;
         }
 
         $uploadedAttachments = $this->extractUploadedFiles($request);
@@ -429,7 +457,7 @@ class InternshipLogController extends ResourceController {
             $this->attachmentService->deleteByIds($log, $removedAttachmentIds);
             $this->attachmentService->storeMany($log, $uploadedAttachments, 'evidences/internship-logs');
 
-            if ($submitNow) {
+            if ($submitNow && $previousStatus !== ApprovalStatus::Submitted) {
                 $log->reviews()->create([
                     'reviewer_id' => $actor->id,
                     'from_status' => $previousStatus,
@@ -439,12 +467,13 @@ class InternshipLogController extends ResourceController {
             }
         });
 
-        if ($submitNow) {
+        if ($submitNow && $previousStatus !== ApprovalStatus::Submitted) {
             $this->notifySubmission($log, $assignment, $actor);
         }
 
         NavigationCountsService::forgetForUser($actor->id);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Logbook magang diperbarui.']);
+        $toastMessage = $isAutoDraft ? 'Disimpan otomatis sebagai draft.' : 'Logbook magang diperbarui.';
+        Inertia::flash('toast', ['type' => 'success', 'message' => $toastMessage]);
 
         return back();
     }
@@ -457,9 +486,9 @@ class InternshipLogController extends ResourceController {
         /** @var InternshipLog $log */
         $log = $this->baseQuery()->with(['assignment.evaluationPeriod', 'assignment.student', 'attachments'])->findOrFail($id);
 
-        if (!in_array($log->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired], true)) {
+        if (!in_array($log->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired, ApprovalStatus::Submitted], true)) {
             throw ValidationException::withMessages([
-                'status' => 'Logbook yang sudah dikirim atau disetujui tidak dapat dihapus.',
+                'status' => 'Logbook yang sudah disetujui atau ditolak tidak dapat dihapus.',
             ]);
         }
 
@@ -495,9 +524,9 @@ class InternshipLogController extends ResourceController {
 
         foreach ($logs as $log) {
             /** @var InternshipLog $log */
-            if (!in_array($log->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired], true)) {
+            if (!in_array($log->status, [ApprovalStatus::Draft, ApprovalStatus::RevisionRequired, ApprovalStatus::Submitted], true)) {
                 throw ValidationException::withMessages([
-                    'status' => 'Logbook yang sudah dikirim atau disetujui tidak dapat dihapus.',
+                    'status' => 'Logbook yang sudah disetujui atau ditolak tidak dapat dihapus.',
                 ]);
             }
 
@@ -649,11 +678,18 @@ class InternshipLogController extends ResourceController {
      *
      * @throws ValidationException
      */
-    private function normalizeSchedulePayload(array $validated): array {
+    private function normalizeSchedulePayload(array $validated, bool $isAutoDraft = false): array {
         $startedAtRaw = $validated['started_at'] ?? null;
         $activityDateRaw = $validated['activity_date'] ?? null;
 
         if ($startedAtRaw === null && $activityDateRaw === null) {
+            if ($isAutoDraft) {
+                $validated['started_at'] = null;
+                $validated['activity_date'] = now()->toDateString();
+
+                return $validated;
+            }
+
             throw ValidationException::withMessages([
                 'started_at' => 'Waktu mulai kegiatan wajib diisi.',
             ]);

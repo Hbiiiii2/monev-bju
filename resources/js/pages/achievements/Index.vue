@@ -141,7 +141,8 @@ function submitAchievement(id: number): void {
                         isStudent &&
                         Boolean(row.can_edit_row) &&
                         (row.status === 'draft' ||
-                            row.status === 'revision_required')
+                            row.status === 'revision_required' ||
+                            row.status === 'submitted')
                     "
                 >
                     <AppTooltip text="Ubah Prestasi">
@@ -155,7 +156,13 @@ function submitAchievement(id: number): void {
                             <Pencil class="size-4" />
                         </Button>
                     </AppTooltip>
-                    <AppTooltip text="Kirim untuk Review">
+                    <AppTooltip
+                        v-if="
+                            row.status === 'draft' ||
+                            row.status === 'revision_required'
+                        "
+                        text="Kirim untuk Review"
+                    >
                         <Button
                             aria-label="Kirim untuk Review"
                             size="icon-sm"

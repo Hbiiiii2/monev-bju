@@ -63,7 +63,15 @@ const isEditable = computed(
         props.row !== null &&
         Boolean(props.row.can_edit_row ?? false) &&
         (props.row.status === 'draft' ||
-            props.row.status === 'revision_required'),
+            props.row.status === 'revision_required' ||
+            props.row.status === 'submitted'),
+);
+
+const isSubmittable = computed(
+    () =>
+        isEditable.value &&
+        (props.row?.status === 'draft' ||
+            props.row?.status === 'revision_required'),
 );
 
 function submitToPic(): void {
@@ -251,7 +259,12 @@ function submitReview(
                         >
                             <Pencil class="size-4" /> Ubah
                         </Button>
-                        <Button size="sm" type="button" @click="submitToPic">
+                        <Button
+                            v-if="isSubmittable"
+                            size="sm"
+                            type="button"
+                            @click="submitToPic"
+                        >
                             <Send class="size-4" /> Kirim ke PIC
                         </Button>
                     </div>

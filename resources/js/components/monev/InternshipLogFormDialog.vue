@@ -63,6 +63,7 @@ const form = useForm({
     attachments: [] as File[],
     removed_attachment_ids: [] as number[],
     submit_now: false,
+    auto_draft: false,
 });
 
 watch(
@@ -86,6 +87,7 @@ watch(
             form.attachments = [];
             form.removed_attachment_ids = [];
             form.submit_now = false;
+            form.auto_draft = false;
             existingAttachments.value = Array.isArray(row.attachments)
                 ? (row.attachments as EvidenceAttachmentItem[])
                 : [];
@@ -102,8 +104,11 @@ watch(
             form.attachments = [];
             form.removed_attachment_ids = [];
             form.submit_now = false;
+            form.auto_draft = false;
             existingAttachments.value = [];
         }
+
+        form.defaults();
     },
 );
 
@@ -111,12 +116,57 @@ function handleAssignmentChange(val: unknown): void {
     form.internship_assignment_id = String(val ?? '');
 }
 
-function submitForm(submitNow: boolean): void {
+function hasAutoDraftableContent(): boolean {
+    if (props.editingRow !== null) {
+        return (
+            form.isDirty ||
+            form.attachments.length > 0 ||
+            form.removed_attachment_ids.length > 0
+        );
+    }
+
+    if (!form.internship_assignment_id) {
+        return false;
+    }
+
+    return (
+        [
+            form.title,
+            form.started_at,
+            form.ended_at,
+            form.work_description,
+            form.evidence_url,
+        ].some((val) => val.trim() !== '') || form.attachments.length > 0
+    );
+}
+
+function handleOpenChange(nextOpen: boolean): void {
+    if (nextOpen) {
+        emit('update:open', true);
+
+        return;
+    }
+
+    if (form.processing) {
+        return;
+    }
+
+    if (hasAutoDraftableContent()) {
+        submitForm(false, true);
+
+        return;
+    }
+
+    emit('update:open', false);
+}
+
+function submitForm(submitNow: boolean, autoDraft = false): void {
     if (submitNow && formElement.value && !formElement.value.reportValidity()) {
         return;
     }
 
     form.submit_now = submitNow;
+    form.auto_draft = !submitNow && autoDraft;
 
     const targetUrl =
         props.editingRow !== null
@@ -138,6 +188,12 @@ function submitForm(submitNow: boolean): void {
             emit('update:open', false);
         },
         onError: (errors) => {
+            if (autoDraft) {
+                emit('update:open', false);
+
+                return;
+            }
+
             notifyFormValidationErrors(errors);
         },
     });
@@ -145,7 +201,7 @@ function submitForm(submitNow: boolean): void {
 </script>
 
 <template>
-    <Dialog :open="open" @update:open="emit('update:open', $event)">
+    <Dialog :open="open" @update:open="handleOpenChange">
         <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
                 <DialogTitle>
@@ -305,7 +361,7 @@ function submitForm(submitNow: boolean): void {
                         :disabled="form.processing"
                         type="button"
                         variant="outline"
-                        @click="emit('update:open', false)"
+                        @click="handleOpenChange(false)"
                     >
                         Batal
                     </Button>
