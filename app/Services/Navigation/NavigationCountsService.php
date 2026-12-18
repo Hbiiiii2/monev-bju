@@ -9,8 +9,10 @@ use App\Enums\ApprovalStatus;
 use App\Enums\ChairApprovalStatus;
 use App\Enums\ComplianceStatus;
 use App\Enums\ContributionFormType;
+use App\Enums\InternshipAssignmentStatus;
 use App\Enums\MonthlyEvaluationStatus;
 use App\Models\ContributionActivity;
+use App\Models\InternshipAssignment;
 use App\Models\InternshipLog;
 use App\Models\InternshipMonthlyEvaluation;
 use App\Models\InternshipTransfer;
@@ -126,6 +128,10 @@ final class NavigationCountsService {
 
         if ($user->isInternshipPic()) {
             return [
+                '/internship-interns' => InternshipAssignment::query()
+                    ->forUser($user)
+                    ->where('status', InternshipAssignmentStatus::Active)
+                    ->count(),
                 '/internship-logs' => InternshipLog::query()
                     ->forUser($user)
                     ->where('status', ApprovalStatus::Submitted)

@@ -30,6 +30,7 @@ use App\Services\Evidence\EvidenceAttachmentService;
 use App\Services\Navigation\NavigationCountsService;
 use App\Support\DateTimeFormat;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -164,11 +165,15 @@ class ContributionActivityController extends ResourceController {
         $data['form_type'] = $formType->value;
         $data['form_type_label'] = $formType->label();
         $data['is_achievement'] = $model->category !== null && $model->category->is_achievement;
-        $data['started_at_input'] = $model->started_at?->format('Y-m-d\TH:i');
+        $data['started_at_input'] = $model->started_at !== null
+            ? DateTimeFormat::toInput($model->started_at)
+            : null;
         $data['started_at_display'] = $model->started_at !== null
             ? DateTimeFormat::display($model->started_at)
             : DateTimeFormat::displayDate($model->activity_date);
-        $data['ended_at_input'] = $model->ended_at?->format('Y-m-d\TH:i');
+        $data['ended_at_input'] = $model->ended_at !== null
+            ? DateTimeFormat::toInput($model->ended_at)
+            : null;
         $data['ended_at_display'] = $model->ended_at !== null ? DateTimeFormat::display($model->ended_at) : null;
         $data['activity_date_input'] = $model->activity_date->toDateString();
         $data['membership_ended_at_input'] = $model->membership_ended_at?->toDateString();
@@ -197,7 +202,7 @@ class ContributionActivityController extends ResourceController {
         $portfolioEvents = $model->portfolioEvents->map(static fn (OrganizationPortfolioEvent $event): array => [
             'id' => $event->id,
             'event_name' => $event->event_name,
-            'event_at' => $event->event_at->format('Y-m-d\TH:i'),
+            'event_at' => DateTimeFormat::toInput($event->event_at),
             'event_at_display' => DateTimeFormat::display($event->event_at),
             'location' => $event->location,
             'event_role' => $event->event_role,
@@ -946,8 +951,8 @@ class ContributionActivityController extends ResourceController {
             } else {
                 $validated['campus_event_id'] = $campusEvent->id;
                 $validated['title'] = $campusEvent->name;
-                $validated['started_at'] = $campusEvent->started_at->toDateTimeString();
-                $validated['ended_at'] = $campusEvent->ended_at?->toDateTimeString();
+                $validated['started_at'] = $campusEvent->started_at->copy();
+                $validated['ended_at'] = $campusEvent->ended_at?->copy();
                 $validated['location'] = $campusEvent->location;
                 $validated['organizer'] = $campusEvent->organizer;
 
@@ -972,18 +977,24 @@ class ContributionActivityController extends ResourceController {
         $activityDateRaw = $validated['activity_date'] ?? null;
         if ($startedAtRaw === null && $activityDateRaw === null) {
             if ($isAutoDraft) {
-                $validated['activity_date'] = now()->toDateString();
+                $validated['activity_date'] = DateTimeFormat::todayString();
             } else {
                 $errors['started_at'] = 'Tanggal atau waktu kegiatan wajib diisi.';
             }
         } else {
             if ($startedAtRaw !== null) {
-                $startedAt = Carbon::parse((string) $startedAtRaw);
+                $startedAt = $startedAtRaw instanceof CarbonInterface
+                    ? $startedAtRaw
+                    : DateTimeFormat::fromInput((string) $startedAtRaw);
                 $validated['started_at'] = $startedAt;
-                $validated['activity_date'] = $startedAt->toDateString();
+                $validated['activity_date'] = DateTimeFormat::todayString($startedAt);
             } else {
                 $validated['activity_date'] = Carbon::parse((string) $activityDateRaw)->toDateString();
             }
+        }
+
+        if (!empty($validated['ended_at']) && !$validated['ended_at'] instanceof CarbonInterface) {
+            $validated['ended_at'] = DateTimeFormat::fromInput((string) $validated['ended_at']);
         }
 
         if ($formType === ContributionFormType::ParticipantDelegate) {

@@ -20,6 +20,7 @@ use App\Models\OrganizationPortfolioEvent;
 use App\Models\ScholarshipRecipient;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\DateTimeFormat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -86,8 +87,10 @@ class DynamicFormWorkflowTest extends TestCase {
             ->assertSessionHasNoErrors();
 
         $log = InternshipLog::where('title', 'Campus Fair 2026')->firstOrFail();
-        $this->assertSame('2026-11-20 09:00:00', $log->started_at?->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-11-20 15:00:00', $log->ended_at?->format('Y-m-d H:i:s'));
+        $this->assertNotNull($log->started_at);
+        $this->assertNotNull($log->ended_at);
+        $this->assertSame('2026-11-20T09:00', DateTimeFormat::toInput($log->started_at));
+        $this->assertSame('2026-11-20T15:00', DateTimeFormat::toInput($log->ended_at));
         $this->assertSame('https://example.ac.id/magang/fair', $log->evidence_url);
         $this->assertSame(3, $log->attachments()->count());
 

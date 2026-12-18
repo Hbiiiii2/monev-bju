@@ -473,3 +473,63 @@ export interface EvaluationActivityHistory {
         internship_logs: number;
     };
 }
+
+export interface DivisionInternRow {
+    id: number;
+    student_id: number;
+    student_name: string;
+    student_nim: string;
+    student_email: string;
+    study_program: string;
+    entry_year: number | null;
+    campus_name: string;
+    partner_name: string;
+    program_name: string;
+    period_name: string;
+    starts_at_display: string;
+    ends_at_display: string;
+    status: string;
+    status_label: string;
+    status_color: string;
+    total_logs_count: number;
+    pending_logs_count: number;
+    approved_logs_count: number;
+    revision_logs_count: number;
+    latest_log_date_display: string | null;
+}
+
+export interface DivisionInternSummary {
+    total_interns: number;
+    active_interns: number;
+    pending_logs: number;
+    approved_logs: number;
+}
+
+export interface DivisionInternDetail {
+    id: number;
+    student_id: number;
+    student_name: string;
+    student_nim: string;
+    student_email: string;
+    study_program: string;
+    entry_year: number | null;
+    campus_name: string;
+    partner_name: string;
+    program_name: string;
+    period_name: string;
+    starts_at_display: string;
+    ends_at_display: string;
+    status: string;
+    status_label: string;
+    status_color: string;
+    notes: string | null;
+}
+
+export interface InternLogCounts {
+    total: number;
+    submitted: number;
+    approved: number;
+    revision_required: number;
+    rejected: number;
+    draft: number;
+}

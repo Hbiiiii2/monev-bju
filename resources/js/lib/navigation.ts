@@ -97,6 +97,11 @@ const NAV_ITEMS = {
         href: '/internship-assignments',
         icon: Briefcase,
     },
+    internshipInterns: {
+        title: 'Mahasiswa Magang',
+        href: '/internship-interns',
+        icon: UsersRound,
+    },
     internshipLogs: {
         title: 'Logbook Magang',
         href: '/internship-logs',
@@ -196,6 +201,7 @@ export function getManagementNavItems(role?: UserRole): NavTreeItem[] {
                     icon: Briefcase,
                     defaultOpen: true,
                     items: [
+                        leaf(NAV_ITEMS.internshipInterns),
                         leaf(NAV_ITEMS.internshipLogs, 'Approval Logbook'),
                         leaf(
                             NAV_ITEMS.internshipEvaluations,

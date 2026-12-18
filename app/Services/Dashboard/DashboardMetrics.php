@@ -497,7 +497,7 @@ final class DashboardMetrics {
                 [
                     'label' => 'Mahasiswa Binaan Aktif',
                     'value' => $assignedStudents,
-                    'href' => '/internship-logs',
+                    'href' => '/internship-interns',
                     'tint' => 'bg-primary/10 text-primary',
                     'icon' => 'UsersRound',
                 ],

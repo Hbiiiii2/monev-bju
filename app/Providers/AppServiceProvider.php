@@ -59,6 +59,7 @@ class AppServiceProvider extends ServiceProvider {
             || $user->isScholarshipStaff()
             || $user->isAcademicStaff());
         Gate::define('view-internship', static fn (User $user): bool => !$user->isOrganizationChair() && !$user->isCampusHead());
+        Gate::define('view-division-interns', static fn (User $user): bool => $user->isInternshipPic());
         Gate::define('submit-logbook', static fn (User $user): bool => $user->isStudent());
         Gate::define('review-logbook', static fn (User $user): bool => $user->isInternshipPic());
         Gate::define('manage-monthly-evaluation', static fn (User $user): bool => $user->isInternshipPic());

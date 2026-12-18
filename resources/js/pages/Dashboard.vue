@@ -30,6 +30,7 @@ import AcademicRecordController from '@/actions/App/Http/Controllers/AcademicRec
 import ContributionActivityController from '@/actions/App/Http/Controllers/ContributionActivityController';
 import ContributionProgressController from '@/actions/App/Http/Controllers/ContributionProgressController';
 import InternshipAssignmentController from '@/actions/App/Http/Controllers/InternshipAssignmentController';
+import InternshipInternController from '@/actions/App/Http/Controllers/InternshipInternController';
 import InternshipLogController from '@/actions/App/Http/Controllers/InternshipLogController';
 import InternshipMonthlyEvaluationController from '@/actions/App/Http/Controllers/InternshipMonthlyEvaluationController';
 import OrganizationApprovalController from '@/actions/App/Http/Controllers/OrganizationApprovalController';
@@ -215,6 +216,12 @@ const quickActions = computed<QuickActionItem[]>(() => {
                     href: InternshipLogController.index().url,
                     icon: BookOpenCheck,
                     variant: 'default',
+                },
+                {
+                    label: 'Mahasiswa Magang',
+                    href: InternshipInternController.index().url,
+                    icon: UsersRound,
+                    variant: 'outline',
                 },
                 {
                     label: 'Evaluasi Bulanan',

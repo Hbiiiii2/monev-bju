@@ -19,6 +19,7 @@ use App\Http\Controllers\Debug\ScheduleController;
 use App\Http\Controllers\EvidenceDownloadController;
 use App\Http\Controllers\IconsController;
 use App\Http\Controllers\InternshipAssignmentController;
+use App\Http\Controllers\InternshipInternController;
 use App\Http\Controllers\InternshipLogController;
 use App\Http\Controllers\InternshipMonthlyEvaluationController;
 use App\Http\Controllers\InternshipPartnerController;
@@ -147,6 +148,12 @@ Route::middleware(['auth', 'verified'])->group(static function (): void {
     Route::post('internship-evaluations/{id}/amend', [InternshipMonthlyEvaluationController::class, 'amend'])
         ->name('internship-evaluations.amend')
         ->middleware('can:manage-monthly-evaluation');
+    Route::middleware('can:view-division-interns')->group(static function (): void {
+        Route::get('internship-interns', [InternshipInternController::class, 'index'])
+            ->name('internship-interns.index');
+        Route::get('internship-interns/{internshipAssignment}', [InternshipInternController::class, 'show'])
+            ->name('internship-interns.show');
+    });
 
     // Internship Transfers / Mutations
     Route::get('internship-transfers', [InternshipTransferController::class, 'index'])

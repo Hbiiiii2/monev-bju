@@ -20,6 +20,7 @@ use App\Services\Audit\AuditLogger;
 use App\Services\Evidence\EvidenceAttachmentService;
 use App\Services\Navigation\NavigationCountsService;
 use App\Support\DateTimeFormat;
+use App\Support\InternshipLogPresenter;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -105,32 +106,7 @@ class InternshipLogController extends ResourceController {
 
     protected function transformRow(Model $model): array {
         /** @var InternshipLog $model */
-        $data = $model->toArray();
-        $student = $model->assignment?->student;
-        $data['student_nim'] = $student !== null ? $student->nim : '—';
-        $data['student_name'] = $student !== null && $student->user !== null ? $student->user->name : '—';
-        $data['partner_name'] = $model->assignment !== null && $model->assignment->program !== null && $model->assignment->program->partner !== null
-            ? $model->assignment->program->partner->name
-            : '—';
-        $data['program_name'] = $model->assignment !== null && $model->assignment->program !== null ? $model->assignment->program->name : '—';
-        $data['pic_name'] = $model->assignment !== null && $model->assignment->pic !== null ? $model->assignment->pic->name : '—';
-        $data['started_at_input'] = $model->started_at !== null
-            ? $model->started_at->format('Y-m-d\TH:i')
-            : ($model->activity_date->format('Y-m-d') . 'T09:00');
-        $data['started_at_display'] = $model->started_at !== null
-            ? DateTimeFormat::display($model->started_at)
-            : DateTimeFormat::displayDate($model->activity_date);
-        $data['ended_at_input'] = $model->ended_at?->format('Y-m-d\TH:i');
-        $data['ended_at_display'] = $model->ended_at !== null ? DateTimeFormat::display($model->ended_at) : null;
-        $data['status_label'] = $model->status->label();
-        $data['status_color'] = $model->status->color();
-        $data['reviewer_name'] = $model->reviewer !== null ? $model->reviewer->name : '—';
-        $data['attachments'] = EvidenceAttachmentService::serializeCollection($model->attachments);
-        $data['has_evidence_file'] = $model->attachments->isNotEmpty();
-        $data['can_edit_row'] = $model->assignment !== null
-            && $model->assignment->isWithinSubmissionWindow();
-
-        return $data;
+        return InternshipLogPresenter::toArray($model);
     }
 
     protected function filters(): array {
@@ -685,7 +661,7 @@ class InternshipLogController extends ResourceController {
         if ($startedAtRaw === null && $activityDateRaw === null) {
             if ($isAutoDraft) {
                 $validated['started_at'] = null;
-                $validated['activity_date'] = now()->toDateString();
+                $validated['activity_date'] = DateTimeFormat::todayString();
 
                 return $validated;
             }
@@ -696,14 +672,14 @@ class InternshipLogController extends ResourceController {
         }
 
         $startedAt = $startedAtRaw !== null
-            ? Carbon::parse((string) $startedAtRaw)
-            : Carbon::parse((string) $activityDateRaw)->setTime(9, 0);
+            ? DateTimeFormat::fromInput((string) $startedAtRaw)
+            : DateTimeFormat::fromInput(Carbon::parse((string) $activityDateRaw)->format('Y-m-d') . 'T09:00');
 
         $validated['started_at'] = $startedAt;
-        $validated['activity_date'] = $startedAt->toDateString();
+        $validated['activity_date'] = DateTimeFormat::todayString($startedAt);
 
-        if (($validated['ended_at'] ?? null) !== null) {
-            $validated['ended_at'] = Carbon::parse((string) $validated['ended_at']);
+        if (!empty($validated['ended_at'])) {
+            $validated['ended_at'] = DateTimeFormat::fromInput((string) $validated['ended_at']);
         }
 
         return $validated;
